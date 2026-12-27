@@ -13,6 +13,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		D579071742597286C6C4FD09 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = App.xcconfig; path = Config/App.xcconfig; sourceTree = "<group>"; };
 		FA25557A2CBD3F0A00A10E77 /* MusicLast.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MusicLast.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -54,6 +55,7 @@
 		FA2555712CBD3F0900A10E77 = {
 			isa = PBXGroup;
 			children = (
+				D579071742597286C6C4FD09 /* App.xcconfig */,
 				FA25557C2CBD3F0A00A10E77 /* MusicLast */,
 				FA25557B2CBD3F0A00A10E77 /* Products */,
 			);
@@ -157,6 +159,7 @@
 /* Begin XCBuildConfiguration section */
 		FA2555872CBD3F0B00A10E77 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = D579071742597286C6C4FD09 /* App.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
@@ -218,6 +221,7 @@
 		};
 		FA2555882CBD3F0B00A10E77 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = D579071742597286C6C4FD09 /* App.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;

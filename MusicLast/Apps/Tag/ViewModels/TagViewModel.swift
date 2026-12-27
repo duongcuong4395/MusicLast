@@ -68,7 +68,7 @@ extension TagViewModel: MusicLastAPIEvent {
     
     func updateDetail(at albumName: String, by item: AlbumDetailModel) {
         if let index = models.firstIndex(where: { $0.name == albumName }) {
-            models[index].detail = item
+            //models[index].detail = item
         }
     }
     

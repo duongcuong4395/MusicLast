@@ -33,7 +33,7 @@ enum MusicLastAPIEndPoint<T: Decodable> {
     case SearchTrack(limit: Int, page: Int, artist: String?, track: String)
     case GetTopTags
     case GetAlbums(byTag: String, andLimit: Int, ofPage: Int)
-    //https://ws.audioscrobbler.com/2.0/?method=tag.gettopalbums&tag=disco&api_key=852290aeea5b6063be21f2aaca39e52e&format=json#
+    //https://ws.audioscrobbler.com/2.0/?method=tag.gettopalbums&tag=disco&api_key=<LASTFM_API_KEY>&format=json#
     
     
 }

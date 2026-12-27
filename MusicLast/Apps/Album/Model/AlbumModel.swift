@@ -244,7 +244,7 @@ struct AlbumModelItemView: View {
                 guard let obj = obj else { return }
                 albumVM.updateDetail(at: model.name, by: obj)
                 
-                tagVM.
+                
             }
         }
     }
