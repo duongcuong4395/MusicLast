@@ -12,7 +12,8 @@ struct APIClient: Sendable {
     let userAgent: String
     let limiter: RateLimiter
     var transport: any HTTPTransport = URLSessionTransport()
-    var maxAttempts = 5
+    /// MusicBrainz turned away about two in three requests when measured, so fewer attempts fail too many searches.
+    var maxAttempts = 8
     var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
     
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "MusicLast", category: "network")

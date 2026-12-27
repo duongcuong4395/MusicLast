@@ -53,7 +53,7 @@ enum Fixture {
 
 extension APIClient {
     /// A client without waiting times.
-    static func test(_ transport: StubTransport, maxAttempts: Int = 5,
+    static func test(_ transport: StubTransport, maxAttempts: Int = 8,
                      sleep: @escaping @Sendable (Duration) async throws -> Void = { _ in }) -> APIClient {
         APIClient(baseURL: URL(string: "https://example.org/api")!, userAgent: "Tests/1.0",
                   limiter: RateLimiter(interval: .zero), transport: transport, maxAttempts: maxAttempts, sleep: sleep)
