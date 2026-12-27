@@ -30,7 +30,7 @@ struct TrackModel: Codable {
     
     enum CodingKeys: String, CodingKey {
         case images = "image"
-        case name, artist
+        case name, artist, url, streamable, listeners, mbid
     }
 }
 
@@ -39,7 +39,7 @@ extension TrackModel {
     @MainActor
     func getItemView(with optionVIew: @escaping () -> some View, playURL: @escaping () -> Void) -> some View {
         HStack(alignment: .top) {
-             KFImage(URL(string: images[2].text ?? ""))
+             KFImage(images.artworkURL)
                 .placeholder { progress in
                     RoundedRectangle(cornerRadius: 15)
                         .fadeInEffect(duration: 100, isLoop: true)

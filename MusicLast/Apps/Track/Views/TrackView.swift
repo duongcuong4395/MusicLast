@@ -8,29 +8,25 @@
 import SwiftUI
 
 struct TrackView: View {
-    @EnvironmentObject var appVM: AppViewModel
     @EnvironmentObject var trackVM: TrackViewModel
     @Environment(\.openURL) var openURL
     
     var body: some View {
-        VStack {
+        LoadableContent(state: trackVM.state, hasContent: !trackVM.models.isEmpty,
+                        emptyTitle: "No Tracks", retry: trackVM.retry) {
             ScrollView(showsIndicators: false) {
                 LazyVStack {
-                    ForEach(trackVM.models, id: \.id) { album in
-                        album.getItemView {
+                    ForEach(trackVM.models, id: \.id) { track in
+                        track.getItemView {
                             EmptyView()
                         } playURL: {
-                            print("=== track.URL: ", album.url ?? "")
-                            if let url = album.url {
-                                openURL(URL(string: url)!)
+                            if let url = URL(string: track.url ?? "") {
+                                openURL(url)
                             }
-                            
                         }
                     }
                 }
             }
         }
-        
     }
-    
 }

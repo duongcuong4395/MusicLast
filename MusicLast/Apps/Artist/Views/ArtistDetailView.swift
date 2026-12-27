@@ -10,7 +10,8 @@ import SwiftUI
 struct ArtistDetailView: View {
     @EnvironmentObject var artistVM: ArtistViewModel
     @EnvironmentObject var menuVM: MenuViewModel
-    @EnvironmentObject var albumVM: AlbumViewModel
+    /// Separate from the search results, so going back shows the search unchanged.
+    @StateObject private var topAlbumsVM = AlbumViewModel()
     @StateObject var artistTopTracksVM = ArtistTopTracksViewModel()
     var animation: Namespace.ID
     
@@ -39,14 +40,13 @@ struct ArtistDetailView: View {
                 }
                 Divider()
                 if let artist = artistVM.modelDetail {
-                    ArtistItemView(model: artist) {
-                        EmptyView().toAnyView()
-                    }
+                    ArtistItemView(model: artist)
                     .matchedGeometryEffect(id: "Artist_\(artist.name)", in: animation)
                 }
                 
                 // MARK: Top Album
-                ListAlbumView(models: albumVM.models, title: "Top Albums") {}
+                ListAlbumView(models: topAlbumsVM.models, state: topAlbumsVM.state, title: "Top Albums",
+                              emptyMessage: "This artist has no albums yet.", retry: topAlbumsVM.retry)
                     .frame(height: UIScreen.main.bounds.height/2.5)
                 // MARK: Top Tracks
                 ListTopTrackView()
@@ -57,12 +57,11 @@ struct ArtistDetailView: View {
         }
         .onAppear{
             if let artist = artistVM.modelDetail {
-                albumVM.getTopAlbums(with: artist.name)
-                artistTopTracksVM.getTopTracks(by: artist.name)
+                topAlbumsVM.loadTopAlbums(of: artist.name)
+                artistTopTracksVM.loadTopTracks(of: artist.name)
             }
             
         }
         .environmentObject(artistTopTracksVM)
-        //.environmentObject(artistTopAlbumsVM)
     }
 }

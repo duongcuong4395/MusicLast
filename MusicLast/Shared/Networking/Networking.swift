@@ -59,18 +59,23 @@ class APIRequest<Router: HttpRouter> {
         self.router = router
     }
     
-    func callAPI(completion: @escaping (APIResult<Router.responseDataType>) -> Void) {
-        var url = try? router.baseURL.asURL()
-        url?.appendPathComponent(router.path)
-        print("Enpoint: ", url ?? "", router.parameters as Any)
-        AF.request(url ?? ""
-                   , method: router.menthod
-                   , parameters: router.parameters
-                   , headers: router.headers
-        ).responseData { response in
-            //print("Enpoint.response:", response.response?.statusCode)
-            let result = self.router.handleResponse(with: response.data, error: response.error)
-            completion(result)
+    /// Sends the request. Cancelling the surrounding `Task` also cancels the network call.
+    func callAPI() async throws -> Router.responseDataType {
+        let url = try router.baseURL.asURL().appendingPathComponent(router.path)
+        let response = await AF.request(url
+                                        , method: router.menthod
+                                        , parameters: router.parameters
+                                        , headers: router.headers)
+            .validate()
+            .serializingData()
+            .response
+        try Task.checkCancellation()
+        
+        switch router.handleResponse(with: response.data, error: response.error) {
+        case .Successs(let data):
+            return data
+        case .Failure(let error):
+            throw error
         }
     }
 }

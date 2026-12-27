@@ -23,6 +23,6 @@ func formatString(value: String) -> String? {
         return String(format: "%.1fK", thousand)
     } else {
         // Trả về giá trị gốc nếu nhỏ hơn 1.000
-        return String(number)
+        return String(Int(number))
     }
 }

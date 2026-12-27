@@ -5,71 +5,89 @@
 //  Created by Macbook on 22/10/24.
 //
 
-import Foundation
+import SwiftUI
 
-class TagViewModel: ObservableObject {
-    @Published var models: [Tag] = []
-    @Published var tagsSelected: [(tag: Tag, albums: [Album])] = []
+/// A tag the user picked, with the albums loaded for it so far.
+struct SelectedTag {
+    let tag: Tag
+    var albums: [Album] = []
+    var state: LoadState = .idle
 }
 
-extension TagViewModel {
-    func sortList() {
-        self.models = self.models.sorted(by: {$0.name ?? "" < $1.name ?? ""})
-    }
-}
-
-// MARK: For Models
-extension TagViewModel {
-    func remove(at item: Tag) {
-        self.models.removeAll(where: {$0.name == item.name})
-        sortList()
-    }
-     
-    func add(item: Tag) {
-        models.append(item)
-        sortList()
-    }
-}
-
-// MARK: For Selected
-extension TagViewModel{
-    func select(by tag: Tag) {
-        self.tagsSelected.append((tag: tag, albums: []))
-    }
+@MainActor
+final class TagViewModel: ObservableObject {
+    @Published private(set) var models: [Tag] = []
+    @Published private(set) var state: LoadState = .idle
+    @Published private(set) var tagsSelected: [SelectedTag] = []
     
-    func RemoveTagSelected(by tag: Tag) {
-        self.tagsSelected.removeAll(where: { $0.tag.name == tag.name })
-    }
-}
-
-extension TagViewModel: MusicLastAPIEvent {
+    private let api = MusicLastAPI()
+    private let pageSize = 5
+    private var albumTasks: [String: Task<Void, Never>] = [:]
+    
     func getList() {
+        guard state != .loading, state != .loaded else { return }
+        state = .loading
         Task {
-            let response = try await self.getTopTags() as TopTagsResponse
-            DispatchQueue.main.async {
-                self.models = response.toptags?.tags ?? []
-                self.sortList()
+            do {
+                let response: TopTagsResponse = try await api.getTopTags()
+                let selected = tagsSelected.map(\.tag.name)
+                models = sorted((response.toptags?.tags ?? []).filter { !selected.contains($0.name) })
+                state = models.isEmpty ? .empty : .loaded
+            } catch {
+                state = .failure(from: error)
             }
         }
     }
     
+    // MARK: Selection
+    
+    func select(_ tag: Tag) {
+        models.removeAll { $0.name == tag.name }
+        tagsSelected.append(SelectedTag(tag: tag))
+        pullAlbum(from: tag)
+    }
+    
+    func deselect(_ tag: Tag) {
+        albumTasks.removeValue(forKey: tag.name ?? "")?.cancel()
+        tagsSelected.removeAll { $0.tag.name == tag.name }
+        models = sorted(models + [tag])
+    }
+    
+    // MARK: Albums
+    
+    /// Loads the next page of albums for a selected tag.
     func pullAlbum(from tag: Tag) {
-        guard let index = tagsSelected.firstIndex(where: { $0.tag.name == tag.name }) else { return }
+        guard let current = tagsSelected.first(where: { $0.tag.name == tag.name }) else { return }
+        let name = tag.name ?? ""
+        let page = current.albums.count / pageSize + 1
         
-        Task {
-            let currentPage: Int = Int(self.tagsSelected[index].albums.count / 5)
-            let response = try await self.getAlbums(by: tag.name ?? "", and: 5, of: currentPage + 1) as TagAlbumsResponse
-            
-            DispatchQueue.main.async {
-                self.tagsSelected[index].albums += response.albums?.album ?? []
+        albumTasks[name]?.cancel()
+        update(tag) { $0.state = .loading }
+        albumTasks[name] = Task {
+            do {
+                let response: TagAlbumsResponse = try await api.getAlbums(by: name, and: pageSize, of: page)
+                try Task.checkCancellation()
+                withAnimation {
+                    update(tag) {
+                        $0.albums += response.albums?.album ?? []
+                        $0.state = $0.albums.isEmpty ? .empty : .loaded
+                    }
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                update(tag) { $0.state = .failure(from: error) }
             }
         }
     }
     
-    func updateDetail(at albumName: String, by item: AlbumDetailModel) {
-        if let index = models.firstIndex(where: { $0.name == albumName }) {
-            //models[index].detail = item
-        }
+    /// Looks the tag up again on every change: it may have been deselected
+    /// while a request was running, so a stored index would be unsafe.
+    private func update(_ tag: Tag, _ change: (inout SelectedTag) -> Void) {
+        guard let index = tagsSelected.firstIndex(where: { $0.tag.name == tag.name }) else { return }
+        change(&tagsSelected[index])
     }
     
+    private func sorted(_ tags: [Tag]) -> [Tag] {
+        tags.sorted { ($0.name ?? "") < ($1.name ?? "") }
+    }
 }

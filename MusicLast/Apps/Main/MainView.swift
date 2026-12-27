@@ -56,23 +56,6 @@ struct MainView: View {
         .environmentObject(artistVM)
         .environmentObject(trackVM)
         .environmentObject(tagVM)
-        .onChange(of: appVM.textSearch) { oldValue, newValue in
-            print("== searchChange", newValue)
-            if newValue.isEmpty {
-                withAnimation(.spring()) {
-                    albumVM.models = []
-                    artistVM.models = []
-                    trackVM.models = []
-                }
-            } else {
-                withAnimation {
-                    albumVM.search(by: appVM.textSearch)
-                    artistVM.search(by: appVM.textSearch)
-                    trackVM.search(by: appVM.textSearch)
-                }
-            }
-            
-        }
         .onAppear{
             tagVM.getList()
         }
@@ -87,29 +70,60 @@ struct SearchPageView: View {
     @EnvironmentObject var trackVM: TrackViewModel
     var animation: Namespace.ID
     
+    /// How long the user has to stop typing before a search is sent.
+    private let typingDelay: Duration = .milliseconds(350)
+    
+    private var query: String {
+        appVM.textSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    
     var body: some View {
         VStack {
-            
-            TextFieldSearchView(listModels: .constant([albumVM.models, artistVM.models, trackVM.models]) ) {
-                print("Search text")
-            }
+            TextFieldSearchView()
             Divider()
-            if appVM.textSearch.isEmpty {
+            if query.isEmpty {
                 TopTagView()
             } else {
                 HStack {
                     ForEach(Page.allCases, id: \.self) { page in
-                        page.getItemView(isActive: pageVM.page == page)
-                            .onTapGesture {
-                                withAnimation {
-                                    pageVM.page = page
-                                }
+                        Button {
+                            withAnimation {
+                                pageVM.page = page
                             }
+                        } label: {
+                            page.getItemView(isActive: pageVM.page == page)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(pageVM.page == page ? .isSelected : [])
                     }
-                    
                 }
                 pageVM.page.getView(with: animation)
             }
+        }
+        .onChange(of: query) {
+            if query.isEmpty {
+                albumVM.reset()
+                artistVM.reset()
+                trackVM.reset()
+            } else {
+                search(after: typingDelay)
+            }
+        }
+        .onChange(of: pageVM.page) {
+            search()
+        }
+    }
+    
+    /// Searches only the visible tab. The others load when the user opens them.
+    private func search(after delay: Duration = .zero) {
+        guard !query.isEmpty else { return }
+        switch pageVM.page {
+        case .Album:
+            albumVM.search(by: query, after: delay)
+        case .Artist:
+            artistVM.search(by: query, after: delay)
+        case .Track:
+            trackVM.search(by: query, after: delay)
         }
     }
 }
@@ -117,33 +131,25 @@ struct SearchPageView: View {
 struct TextFieldSearchView: View {
     @EnvironmentObject var appVM: AppViewModel
     
-    @Binding var listModels: [[Any]]
-
-    @State var showClear: Bool = true
-    
-    var action: () -> Void
-    
     var body: some View {
         HStack{
             Image(systemName: "magnifyingglass")
-                //.foregroundStyleItemView(by: appMode)
                 .padding(.leading, 5)
+                .accessibilityHidden(true)
+            // Names of artists and albums are rarely dictionary words, so autocorrect would change them.
             TextField("Enter album, track, artist", text: $appVM.textSearch)
-                //.foregroundStyleItemView(by: appMode)
-                
-            if showClear {
-                if !appVM.textSearch.isEmpty {
-                    Button(action: {
-                        self.appVM.textSearch = ""
-                        for i in 0..<listModels.count {
-                            listModels[i] = []
-                        }
-                    }, label: {
-                        Image(systemName: "xmark.circle")
-                    })
-                    //.foregroundStyleItemView(by: appMode)
-                    .padding(.trailing, 5)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .submitLabel(.search)
+            
+            if !appVM.textSearch.isEmpty {
+                Button {
+                    appVM.textSearch = ""
+                } label: {
+                    Image(systemName: "xmark.circle")
                 }
+                .padding(.trailing, 5)
+                .accessibilityLabel("Clear search")
             }
         }
         .padding(.vertical, 3)
@@ -151,10 +157,6 @@ struct TextFieldSearchView: View {
             .ultraThinMaterial,
             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
         )
-        //.edgesIgnoringSafeArea(.bottom)
-        .onChange(of: appVM.textSearch) { oldValue, newValue in
-            action()
-        }
     }
 }
 

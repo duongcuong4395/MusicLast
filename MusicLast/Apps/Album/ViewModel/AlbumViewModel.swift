@@ -7,99 +7,31 @@
 
 import Foundation
 
-
-class AlbumViewModel: ObservableObject {
-    @Published var models: [Album] = []
-}
-
-
-
-import SwiftUI
-
-extension AlbumViewModel: MusicLastAPIEvent {
-    func updateDetail2(at model: Album, by item: AlbumDetailModel) {
-        if let index = models.firstIndex(where: { $0.name == model.name }) {
-            models[index].detail = item
+final class AlbumViewModel: ListViewModel<Album> {
+    private let api = MusicLastAPI()
+    
+    func search(by album: String, after delay: Duration = .zero) {
+        load(key: "search:\(album)", after: delay) { [api] in
+            let response: APIResponse = try await api.searchAlbum(with: 30, and: 1, by: album)
+            return response.results.albummatches?.albums ?? []
         }
     }
     
-    func updateDetail(at albumName: String, by item: AlbumDetailModel) {
-        if let index = models.firstIndex(where: { $0.name == albumName }) {
-            models[index].detail = item
+    func loadTopAlbums(of artist: String) {
+        load(key: "artist:\(artist)") { [api] in
+            let response: ArtistTopalbumsResponse = try await api.getTopAlbums(by: artist)
+            return response.topalbums?.albums ?? []
         }
     }
+}
+
+final class AlbumDetailViewModel: DetailViewModel<AlbumDetailModel> {
+    private let api = MusicLastAPI()
     
-    func search(with limit: Int? = 30, and page: Int? = 1, by album: String) {
-        Task {
-            let response = try await self.searchAlbum(with: limit ?? 30, and: page ?? 1, by: album) as APIResponse
-            DispatchQueue.main.async {
-                withAnimation {
-                    self.models = response.results.albummatches?.albums ?? []
-                }
-
-            }
-        }
-    }
-    
-    
-}
-
-// With artist
-extension AlbumViewModel {
-    func getTopAlbums(with artist: String) {
-        Task {
-            let response = try await self.getTopAlbums(by: artist) as ArtistTopalbumsResponse
-            DispatchQueue.main.async {
-                withAnimation {
-                    self.models = response.topalbums?.albums ?? []
-                }
-            }
+    func load(album: String, artist: String) async {
+        await load {
+            let response: AlbumDetailResponse = try await api.getInforAlbum(by: album, and: artist)
+            return response.album
         }
     }
 }
-
-// With Tag
-extension AlbumViewModel {
-    func getList(by tag: String, and limit: Int, of page: Int) {
-        Task {
-            let response = try await self.getAlbums(by: tag, and: limit, of: page) as TagAlbumsResponse
-            DispatchQueue.main.async {
-                self.models = response.albums?.album ?? []
-            }
-        }
-    }
-    
-    func pullList(from listTag: [Tag]) {
-        for item in listTag {
-            Task {
-                let response = try await self.getAlbums(by: item.name ?? "", and: 5, of: 1) as TagAlbumsResponse
-                DispatchQueue.main.async {
-                    self.models += response.albums?.album ?? []
-                }
-            }
-        }
-    }
-}
-
-class AlbumDetailViewModel: ObservableObject {
-    @Published var model: AlbumDetailModel?
-}
-
-extension AlbumDetailViewModel : MusicLastAPIEvent{
-    func getInfor(by album: String, and artist: String? = "", completion: @escaping (AlbumDetailModel?) -> Void) {
-        Task {
-            let response = try await self.getInforAlbum(by: album, and: artist ?? "") as AlbumDetailResponse
-            DispatchQueue.main.async {
-                withAnimation {
-                    self.model = response.album
-                    
-                    completion(self.model)
-                }
-            }
-            
-        }
-        
-    }
-}
-
-

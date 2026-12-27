@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 struct ListTopTrackView: View {
     @EnvironmentObject var artistTopTracksVM: ArtistTopTracksViewModel
@@ -18,10 +19,14 @@ struct ListTopTrackView: View {
                     .font(.title3)
                 Spacer()
             }
-            ScrollView(showsIndicators: false) {
-                LazyVGrid(columns: appVM.dataViewStyle.column, spacing: 5) {
-                    ForEach(artistTopTracksVM.models, id: \.name) { track in
-                        TopTrackItemView(model: track)
+            LoadableContent(state: artistTopTracksVM.state, hasContent: !artistTopTracksVM.models.isEmpty,
+                            emptyTitle: "No Tracks", emptyMessage: "This artist has no tracks yet.",
+                            retry: artistTopTracksVM.retry) {
+                ScrollView(showsIndicators: false) {
+                    LazyVGrid(columns: appVM.dataViewStyle.column, spacing: 5) {
+                        ForEach(artistTopTracksVM.models, id: \.name) { track in
+                            TopTrackItemView(model: track)
+                        }
                     }
                 }
             }
@@ -29,85 +34,62 @@ struct ListTopTrackView: View {
     }
 }
 
-import SwiftUI
-import Kingfisher
-
+/// A track in a list. In list style, the details are requested only when the row is opened.
 struct TopTrackItemView: View {
     @EnvironmentObject var appVM: AppViewModel
-    @EnvironmentObject var artistTopTracksVM: ArtistTopTracksViewModel
-    @StateObject var modelDetailVM = AlbumDetailViewModel()
-    @Namespace var animation
+    @StateObject private var detailVM = TrackDetailViewModel()
+    @State private var isExpanded = false
+    @Namespace private var animation
     var model: ArtistTrackModel
     
     var body: some View {
         VStack(alignment: .leading) {
             if appVM.dataViewStyle != .Stack {
-                VStack(alignment: .leading) {
-                    KFImage(URL(string: model.image?[2].text ?? ""))
-                        .resizable()
-                        .scaledToFill()
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .frame(width: 100, height: 100)
-                        .matchedGeometryEffect(id: "topTrack_image_\(model.name ?? "")", in: animation)
-                    Text("\(model.name ?? "")")
-                        .font(.caption.bold())
-                        .lineLimit(2)
-                        .frame(height: 40)
-                        //.matchedGeometryEffect(id: "topAlbum_name_\(model.name ?? "")", in: animation)
-                }
-            }
-            else {
-                
-                VStack(alignment: .leading) {
-                    Text("\(model.name ?? "")")
-                        .font(.system(size: 14, weight: .bold, design: .serif))
-                        .padding(.leading, 40)
-                    
-                    if let detail = model.trackDetail {
-                        TrackDetailItemView(track: detail, optionView: {
-                            EmptyView().toAnyView()
-                        })
-                        .padding(.leading, 30)
-                        .padding(.trailing, 5)
-                        .padding(.vertical, 5)
-                    }
-                }
-                .overlay {
-                    VStack {
-                        HStack(alignment: .top) {
-                            KFImage(URL(string: model.image?[2].text ?? ""))
-                                .placeholder { progress in
-                                    RoundedRectangle(cornerRadius: 15)
-                                        .fadeInEffect(duration: 100, isLoop: true)
-                                }
-                                .resizable()
-                                .scaledToFill()
-                                .clipShape(Circle())
-                                .frame(width: 30, height: 30)
-                                .shadow(color: .pink, radius: 5, x: 5, y: 5)
-                            
-                                .matchedGeometryEffect(id: "topTrack_image_\(model.name ?? "")", in: animation)
-                            
-                            Spacer()
+                artwork(size: 100, shape: RoundedRectangle(cornerRadius: 10))
+                Text(model.name ?? "")
+                    .font(.caption.bold())
+                    .lineLimit(2)
+                    .frame(height: 40)
+            } else {
+                HStack(alignment: .top) {
+                    artwork(size: 30, shape: Circle())
+                    VStack(alignment: .leading) {
+                        ExpandableRowHeader(isExpanded: $isExpanded) {
+                            Text(model.name ?? "")
+                                .font(.system(size: 14, weight: .bold, design: .serif))
                         }
-                        Spacer()
+                        if isExpanded {
+                            if let detail = detailVM.model {
+                                TrackDetailItemView(track: detail) {
+                                    EmptyView().toAnyView()
+                                }
+                            } else {
+                                DetailStateView(state: detailVM.state) {
+                                    Task { await loadDetail() }
+                                }
+                            }
+                        }
                     }
                 }
-                
-                
-                
+                .task(id: isExpanded) {
+                    guard isExpanded else { return }
+                    await loadDetail()
+                }
             }
         }
-        .onAppear{
-            guard model.trackDetail == nil else { return }
-            artistTopTracksVM.setTrackDetail(by: model.artist?.name ?? "", and: model.name  ?? "")
-            /*
-            guard model.detail == nil else { return }
-            modelDetailVM.getInfor(by: model.name ?? "", and: model.artist?.name ?? "") { obj in
-                guard let obj = obj else { return }
-                artistTopTracksVM.updateDetail(at: model, by: obj)
-            }
-             */
-        }
+    }
+    
+    private func artwork(size: CGFloat, shape: some Shape) -> some View {
+        KFImage(model.image?.artworkURL)
+            .resizable()
+            .scaledToFill()
+            .clipShape(shape)
+            .frame(width: size, height: size)
+            .matchedGeometryEffect(id: "topTrack_image_\(model.name ?? "")", in: animation)
+            .accessibilityHidden(true)
+    }
+    
+    private func loadDetail() async {
+        await detailVM.load(track: model.name ?? "", artist: model.artist?.name ?? "")
     }
 }

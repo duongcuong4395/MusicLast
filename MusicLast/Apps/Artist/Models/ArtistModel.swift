@@ -35,80 +35,87 @@ struct ArtistModel: Codable {
     }
 }
 
-extension ArtistModel {
-    @MainActor
-    func getItemView(with optionView: @escaping () -> AnyView) -> some View {
-        ArtistItemView(model: self, optionView: optionView)
+/// An artist in the search results. Uses only data from the search response.
+struct ArtistRowView: View {
+    var model: ArtistModel
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            ArtistAvatarView(model: model, size: 44)
+            VStack(alignment: .leading) {
+                Text(model.name)
+                    .font(.system(size: 14, weight: .bold, design: .serif))
+                if let listeners = formatString(value: model.listeners ?? "") {
+                    Text("\(listeners) listeners")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption.bold())
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
     }
 }
 
+/// Header of the artist screen: loads and shows the artist's details.
 struct ArtistItemView: View {
-    @EnvironmentObject var artistVM: ArtistViewModel
-    @StateObject var artistDetailVM = ArtistDetailViewModel()
+    @StateObject private var detailVM = ArtistDetailViewModel()
     @Environment(\.openURL) var openURL
     var model: ArtistModel
     
-    var optionView: () -> AnyView
-    
     var body: some View {
         VStack(alignment: .leading) {
-            HStack {
+            HStack(spacing: 12) {
+                ArtistAvatarView(model: model, size: 44)
+                    .onTapGesture {
+                        if let url = URL(string: model.url ?? "") {
+                            openURL(url)
+                        }
+                    }
                 Text(model.name)
-                    .font(.system(size: 14, weight: .bold, design: .serif))
-                    .padding(.leading, 40)
-            }
-            if artistDetailVM.isLoading {
-                ArtistDetailItemView(model: ArtistDetailModel()) {
-                    EmptyView().toAnyView()
-                }
-            } else {
-                if let detail = model.detail {
-                    ArtistDetailItemView(model: detail, optionView: optionView)
-                        .padding(.leading, 30)
-                        .padding(.trailing, 5)
-                        .padding(.vertical, 5)
-                        .background{
-                            RoundedRectangle(cornerRadius: 5)
-                                .foregroundStyle(.clear)
-                                .background(.ultraThinMaterial.opacity(1), in: RoundedRectangle(cornerRadius: 5.0, style: .continuous))
-                                .padding(.leading, 15)
-                        }
-                }
-            }
-            
-            
-        }
-        .overlay(content: {
-            VStack(alignment: .leading) {
-                HStack(alignment: .top) {
-                    KFImage(URL(string: model.images[2].text ?? ""))
-                        .placeholder { progress in
-                            RoundedRectangle(cornerRadius: 15)
-                                .fadeInEffect(duration: 100, isLoop: true)
-                        }
-                        .resizable()
-                        .scaledToFill()
-                        .clipShape(Circle())
-                        .frame(width: 30, height: 30)
-                        .shadow(color: .pink, radius: 5, x: 5, y: 5)
-                        .onTapGesture {
-                            print("=== ArtistModel", model)
-                            if let url = URL(string: model.url ?? "") {
-                                openURL(url)
-                            }
-                        }
-                    Spacer()
-                }
+                    .font(.system(size: 18, weight: .bold, design: .serif))
                 Spacer()
             }
-        })
-        
-        .onAppear{
-            guard model.detail == nil else { return }
-            artistDetailVM.getInfor(with: model.name) { obj in
-                guard let obj = obj else { return }
-                artistVM.updateDetail(at: model, by: obj)
+            Group {
+                if let detail = detailVM.model {
+                    ArtistDetailItemView(model: detail) {
+                        EmptyView().toAnyView()
+                    }
+                } else {
+                    DetailStateView(state: detailVM.state) {
+                        Task { await detailVM.load(artist: model.name) }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 60)
+                }
             }
+            .padding(10)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
         }
+        .task {
+            await detailVM.load(artist: model.name)
+        }
+    }
+}
+
+struct ArtistAvatarView: View {
+    var model: ArtistModel
+    var size: CGFloat
+    
+    var body: some View {
+        KFImage(model.images.artworkURL)
+            .placeholder { progress in
+                Circle()
+                    .fadeInEffect(duration: 100, isLoop: true)
+            }
+            .resizable()
+            .scaledToFill()
+            .clipShape(Circle())
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
     }
 }

@@ -11,18 +11,18 @@ struct AlbumView: View {
     @EnvironmentObject var albumVM: AlbumViewModel
     
     var body: some View {
-        VStack {
-            ListAlbumView(models: albumVM.models) {}
-        }
+        ListAlbumView(models: albumVM.models, state: albumVM.state, retry: albumVM.retry)
     }
 }
 
 struct ListAlbumView: View {
     @EnvironmentObject var appVM: AppViewModel
     var models: [Album]
+    var state: LoadState
     var title: String? = nil
+    var emptyMessage: String = "Try a different search."
     
-    var endListItemAction: () -> Void
+    var retry: () -> Void
     
     var body: some View {
         VStack {
@@ -33,25 +33,16 @@ struct ListAlbumView: View {
                     Spacer()
                 }
             }
-            ScrollView(showsIndicators: false) {
-                LazyVGrid(columns: appVM.dataViewStyle.column, spacing: 5) {
-                    ForEach(models, id: \.name) { album in
-                        album.getItemView {
-                            EmptyView().toAnyView()
+            LoadableContent(state: state, hasContent: !models.isEmpty,
+                            emptyTitle: "No Albums", emptyMessage: emptyMessage, retry: retry) {
+                ScrollView(showsIndicators: false) {
+                    LazyVGrid(columns: appVM.dataViewStyle.column, spacing: 5) {
+                        ForEach(models, id: \.listID) { album in
+                            AlbumModelItemView(model: album)
                         }
-                        /*
-                        if ind == models.count - 1 {
-                            Image(systemName: "ellipsis")
-                                .font(.title3.bold())
-                                .onTapGesture {
-                                    endListItemAction()
-                                }
-                        }
-                        */
                     }
                 }
             }
         }
-        
     }
 }

@@ -67,6 +67,19 @@ struct ImageModel: Codable {
     }
 }
 
+extension Array where Element == ImageModel {
+    /// Preferred artwork URL. The API does not guarantee how many sizes it returns.
+    var artworkURL: URL? {
+        artworkURL(preferring: .large)
+    }
+    
+    func artworkURL(preferring size: Size) -> URL? {
+        let available = filter { !($0.text ?? "").isEmpty }
+        let match = available.first { $0.size == size.rawValue } ?? available.last
+        return URL(string: match?.text ?? "")
+    }
+}
+
 enum Size: String, Codable {
     case extralarge = "extralarge"
     case large = "large"
@@ -181,127 +194,73 @@ struct Album: Codable { // , Equatable
     }
 }
 
+extension Album {
+    /// Different artists can release albums with the same name, so the name alone is not unique.
+    var listID: String {
+        "\(artist.name ?? "")|\(name)|\(mbid ?? "")"
+    }
+}
+
 import SwiftUI
 import Kingfisher
 
-extension Album {
-    
-    @MainActor
-    func getItemView(with optionVIew: @escaping () -> some View) -> some View {
-        AlbumModelItemView(model: self)
-    }
-}
-
+/// An album in a list. In list style, the details are requested only when the row is opened.
 struct AlbumModelItemView: View {
     @EnvironmentObject var appVM: AppViewModel
-    @EnvironmentObject var albumVM: AlbumViewModel
-    @StateObject var albumDetailVM = AlbumDetailViewModel()
+    @StateObject private var detailVM = AlbumDetailViewModel()
+    @State private var isExpanded = false
     
-    @Environment(\.openURL) var openURL
     var model: Album
-    @StateObject var modelDetailVM = AlbumDetailViewModel()
+    
     var body: some View {
-        
-        ZStack {
-            if appVM.dataViewStyle == .Grid3X3 {
-                VStack {
-                    KFImage(URL(string: model.image[2].text ?? ""))
-                        .resizable()
-                        .scaledToFill()
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .frame(width: 50, height: 50)
-                        //.matchedGeometryEffect(id: "topAlbum_image_\(model.name)", in: animation)
-                    Text("\(model.name)")
-                        .font(.caption.bold())
-                        .lineLimit(2)
-                        .frame(height: 40)
-                }
+        if appVM.dataViewStyle == .Grid3X3 {
+            VStack {
+                artwork(size: 50)
+                Text(model.name)
+                    .font(.caption.bold())
+                    .lineLimit(2)
+                    .frame(height: 40)
             }
-            else {
-                HStack(alignment: .top) {
-                    KFImage(URL(string: model.image[2].text ?? ""))
-                        .resizable()
-                        .scaledToFill()
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .frame(width: 100, height: 100)
-                        //.matchedGeometryEffect(id: "topAlbum_image_\(model.name)", in: animation)
-                    VStack(alignment: .leading) {
-                        Text("\(model.name)")
-                            .font(.system(size: 14, weight: .bold, design: .serif))
-                        if let detail = model.detail {
-                            AlbumDetailItemView(model: detail)
+            .accessibilityElement(children: .combine)
+        } else {
+            HStack(alignment: .top) {
+                artwork(size: 100)
+                VStack(alignment: .leading) {
+                    ExpandableRowHeader(isExpanded: $isExpanded) {
+                        VStack(alignment: .leading) {
+                            Text(model.name)
+                                .font(.system(size: 14, weight: .bold, design: .serif))
+                            Text(model.artist.name ?? "")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                     }
-                    Spacer()
+                    if isExpanded {
+                        if let detail = detailVM.model {
+                            AlbumDetailItemView(model: detail)
+                        } else {
+                            DetailStateView(state: detailVM.state, retry: loadDetail)
+                        }
+                    }
                 }
-                
-                
             }
-        }
-        .onAppear{
-            guard model.detail == nil else { return }
-            modelDetailVM.getInfor(by: model.name, and: model.artist.name) { obj in
-                guard let obj = obj else { return }
-                albumVM.updateDetail(at: model.name, by: obj)
-                
-                
+            .task(id: isExpanded) {
+                guard isExpanded else { return }
+                await detailVM.load(album: model.name, artist: model.artist.name ?? "")
             }
         }
     }
-}
-
-
-struct AlbumItemView: View {
-    //@EnvironmentObject var artistTopAlbumsVM: ArtistTopAlbumsViewModel
-    var model: Album
-    var isShowMore: Bool = false
     
-    @StateObject var modelDetailVM = AlbumDetailViewModel()
-    @Namespace var animation
+    private func artwork(size: CGFloat) -> some View {
+        KFImage(model.image.artworkURL)
+            .resizable()
+            .scaledToFill()
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
     
-    var body: some View {
-        ZStack {
-            if !isShowMore {
-                VStack {
-                    KFImage(URL(string: model.image[2].text ?? ""))
-                        .resizable()
-                        .scaledToFill()
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .frame(width: 50, height: 50)
-                        .matchedGeometryEffect(id: "topAlbum_image_\(model.name)", in: animation)
-                    Text("\(model.name)")
-                        .font(.caption.bold())
-                        .lineLimit(2)
-                        .frame(height: 40)
-                }
-            }
-            else {
-                HStack(alignment: .top) {
-                    KFImage(URL(string: model.image[2].text ?? ""))
-                        .resizable()
-                        .scaledToFill()
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .frame(width: 100, height: 100)
-                        .matchedGeometryEffect(id: "topAlbum_image_\(model.name)", in: animation)
-                    VStack(alignment: .leading) {
-                        Text("\(model.name)")
-                            .font(.system(size: 14, weight: .bold, design: .serif))
-                        if let detail = model.detail {
-                            AlbumDetailItemView(model: detail)
-                        }
-                    }
-                    Spacer()
-                }
-                
-                
-            }
-        }
-        .onAppear{
-            guard model.detail == nil else { return }
-            modelDetailVM.getInfor(by: model.name, and: model.artist.name ?? "") { obj in
-                guard let obj = obj else { return }
-                //artistTopAlbumsVM.updateDetail(at: model, by: obj)
-            }
-        }
+    private func loadDetail() {
+        Task { await detailVM.load(album: model.name, artist: model.artist.name ?? "") }
     }
 }

@@ -107,9 +107,13 @@ extension MusicLastAPIEndPoint: HttpRouter {
             return ["method": "track.getInfo",
                     "artist": artist, "track": track, "api_key": AppUtility.Key, "format": "json"]
         case .SearchTrack(limit: let limit, page: let page, artist: let artist, track: let track):
-            return ["method": "track.search",
-                    "limit": limit, "page": page, "album": artist, "track": track,
-                    "api_key": AppUtility.Key, "format": "json"]
+            var parameters: Alamofire.Parameters = ["method": "track.search",
+                                                    "limit": limit, "page": page, "track": track,
+                                                    "api_key": AppUtility.Key, "format": "json"]
+            if let artist, !artist.isEmpty {
+                parameters["artist"] = artist
+            }
+            return parameters
         
             
         case .GetTopTags:
@@ -129,19 +133,12 @@ extension MusicLastAPIEndPoint: HttpRouter {
 
 protocol MusicLastAPIEvent {}
 
+/// Stateless client, so callers do not have to capture themselves in a request.
+struct MusicLastAPI: MusicLastAPIEvent {}
+
 extension MusicLastAPIEvent {
     func performRequest<T: Decodable>(for api: MusicLastAPIEndPoint<T>) async throws -> T {
-        return try await withCheckedThrowingContinuation { continuation in
-            let request = APIRequest(router: api)
-            request.callAPI { result in
-                switch result {
-                case .Successs(let data):
-                    continuation.resume(returning: data)
-                case .Failure(let error):
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        return try await APIRequest(router: api).callAPI()
     }
     
     func searchAlbum<T: Decodable>(with limit: Int, and page: Int, by album: String) async throws -> T  {
@@ -171,7 +168,7 @@ extension MusicLastAPIEvent {
         return try await performRequest(for: .GetInfoTrack(artist: artist, track: track))
     }
     
-    func searchTrack<T: Decodable>(with limit: Int, and page: Int, by track: String, of artist: String) async throws -> T {
+    func searchTrack<T: Decodable>(with limit: Int, and page: Int, by track: String, of artist: String? = nil) async throws -> T {
         return try await performRequest(for: .SearchTrack(limit: limit, page: page, artist: artist, track: track))
     }
     

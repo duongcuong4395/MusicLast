@@ -6,37 +6,25 @@
 //
 
 import Foundation
-import SwiftUI
 
-class TrackViewModel: ObservableObject {
-    @Published var models: [TrackModel] = []
-}
-
-extension TrackViewModel: MusicLastAPIEvent {
-    func search(with limit: Int? = 30, and page: Int? = 1, by track: String, of artist: String? = "") {
-        Task {
-            let response = try await self.searchTrack(with: limit ?? 30, and: page ?? 1, by: track, of: artist ?? "")  as APIResponse
-            DispatchQueue.main.async {
-                withAnimation {
-                    self.models = response.results.trackmatches?.tracks ?? []
-                }
-            }
-            
+final class TrackViewModel: ListViewModel<TrackModel> {
+    private let api = MusicLastAPI()
+    
+    func search(by track: String, after delay: Duration = .zero) {
+        load(key: track, after: delay) { [api] in
+            let response: APIResponse = try await api.searchTrack(with: 30, and: 1, by: track)
+            return response.results.trackmatches?.tracks ?? []
         }
     }
 }
 
-
-class TrackDetailViewModel: ObservableObject {
-    @Published var model: Track?
-}
-
-extension TrackDetailViewModel: MusicLastAPIEvent {
-    func getTrackDetail(by artist: String, and track: String) {
-        Task {
-            let response = try await self.getInfoTrack(by: artist, and: track) as InfoTrackResponse
-            self.model = response.track
+final class TrackDetailViewModel: DetailViewModel<Track> {
+    private let api = MusicLastAPI()
+    
+    func load(track: String, artist: String) async {
+        await load {
+            let response: InfoTrackResponse = try await api.getInfoTrack(by: artist, and: track)
+            return response.track
         }
     }
 }
-

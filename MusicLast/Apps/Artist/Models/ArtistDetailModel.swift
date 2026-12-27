@@ -92,7 +92,7 @@ struct ArtistDetailItemView: View {
                         LazyHStack {
                             ForEach(artists, id: \.name) { similar in
                                 VStack {
-                                    KFImage(URL(string: similar.images[2].text ?? ""))
+                                    KFImage(similar.images.artworkURL)
                                         .placeholder { progress in
                                             Circle()
                                                 .fadeInEffect(duration: 100, isLoop: true)
