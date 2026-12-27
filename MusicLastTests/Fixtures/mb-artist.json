@@ -1,0 +1,108 @@
+{
+  "id": "561d854a-6a28-4aa7-8c99-323e6ce46c2a",
+  "name": "Miles Davis",
+  "country": "US",
+  "type": "Person",
+  "disambiguation": "jazz trumpeter, bandleader, songwriter",
+  "life-span": {
+    "end": "1991-09-28",
+    "ended": true,
+    "begin": "1926-05-26"
+  },
+  "area": {
+    "id": "489ce91b-6658-3307-9877-795b68554c98",
+    "name": "United States"
+  },
+  "genres": [
+    {
+      "id": "ac30756b-55a7-4dc3-8908-8f94c93318d0",
+      "name": "bebop",
+      "count": 3
+    },
+    {
+      "id": "fe12b346-a10e-450f-bf81-fa20894b5ea2",
+      "name": "blues",
+      "count": 1
+    },
+    {
+      "id": "6ed4e4d1-9a97-4e2c-b8df-083754f154f4",
+      "name": "classical",
+      "count": 1
+    },
+    {
+      "id": "5fc86669-d9ba-4716-8090-eff39081090e",
+      "name": "cool jazz",
+      "count": 10
+    },
+    {
+      "id": "fe4ba6a1-9873-4fd0-a12b-a70c81818514",
+      "name": "funk",
+      "count": 1
+    },
+    {
+      "id": "8c083468-2dce-4a31-ae77-433af3deafd3",
+      "name": "hard bop",
+      "count": 7
+    },
+    {
+      "id": "a715278f-1580-409f-8078-4ffbc800e08b",
+      "name": "jazz",
+      "count": 28
+    },
+    {
+      "id": "2377ff19-83e7-4873-b425-dce6d1ad4ef4",
+      "name": "jazz fusion",
+      "count": 14
+    }
+  ],
+  "relations": [
+    {
+      "type": "bandcamp",
+      "ended": false,
+      "url": {
+        "id": "38c52955-854c-42a4-afac-fdc978c0b152",
+        "resource": "https://milesdavis.bandcamp.com/"
+      }
+    },
+    {
+      "type": "discogs",
+      "ended": false,
+      "url": {
+        "id": "c6ca6417-6dc0-4914-8f90-335eca44ba7d",
+        "resource": "https://www.discogs.com/artist/23755"
+      }
+    },
+    {
+      "type": "official homepage",
+      "ended": false,
+      "url": {
+        "id": "e39d9275-589c-4ec4-8b63-fbd669023f8b",
+        "resource": "https://www.milesdavis.com/"
+      }
+    },
+    {
+      "type": "wikidata",
+      "ended": false,
+      "url": {
+        "id": "0640fb28-de58-4c07-a566-24841677402d",
+        "resource": "https://www.wikidata.org/wiki/Q93341"
+      }
+    },
+    {
+      "type": "youtube",
+      "ended": false,
+      "url": {
+        "id": "d12dddf8-8ca1-4cf1-bcb7-363976cd7151",
+        "resource": "https://www.youtube.com/channel/UC1ZS17c0DlqUjsXZK3K_bgA"
+      }
+    },
+    {
+      "type": "youtube",
+      "ended": false,
+      "url": {
+        "id": "657d0508-3006-4fbb-9775-5a7c8ba586c2",
+        "resource": "https://www.youtube.com/channel/UC9NlE_veniVpnvpIegfifMQ"
+      }
+    }
+  ]
+}

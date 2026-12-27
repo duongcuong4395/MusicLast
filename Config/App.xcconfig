@@ -1,10 +1,11 @@
 // MusicLast: project-level base configuration for Debug and Release.
-// This file is tracked and holds NO secrets. Values come from:
-//   1. the central key file for all of Henry's apps (outside every repo):
-#include? "../../../Config/Secrets.xcconfig"
-//   2. an optional, untracked per-clone override (same variable names):
-#include? "Secrets.local.xcconfig"
-// Variables this app needs from the central file:
-//   MUSICLAST_LASTFM_API_KEY
+// The app needs no API keys. MusicBrainz, ListenBrainz and the Cover Art Archive are open.
 
-LASTFM_API_KEY = $(MUSICLAST_LASTFM_API_KEY)
+// Public page where the operators of those services can reach the app's makers.
+// It is sent in the User-Agent of every request, so do not use a personal address.
+// "//" starts a comment here, so write the URL as https:/$()/example.com/contact
+// MusicBrainz requires this before release. Empty means it is left out.
+APP_CONTACT_URL =
+
+// Optional, untracked override for one clone:
+#include? "Secrets.local.xcconfig"

@@ -11,3 +11,5 @@ build/
 Secrets.xcconfig
 Secrets.local.xcconfig
 
+# Needed to build, even where a global rule ignores it
+!MusicLast/Info.plist

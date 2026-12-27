@@ -1,0 +1,75 @@
+{
+  "count": 188,
+  "offset": 0,
+  "recordings": [
+    {
+      "id": "b1df41c8-68ff-4e22-b236-612f990b776f",
+      "score": 100,
+      "title": "So What",
+      "length": 547000,
+      "video": null,
+      "first-release-date": "1996-08-05",
+      "artist-credit": [
+        {
+          "name": "Miles Davis",
+          "artist": {
+            "id": "561d854a-6a28-4aa7-8c99-323e6ce46c2a",
+            "name": "Miles Davis",
+            "sort-name": "Davis, Miles"
+          }
+        }
+      ],
+      "releases": [
+        {
+          "id": "dcc447ba-6e4a-4896-b96f-282a433071c8",
+          "title": "Smash Nostalgia Hits, Vol. 2",
+          "status": "Official",
+          "release-group": {
+            "id": "56baad72-ce50-438d-9acd-1bdc356f8483",
+            "title": "Smash Nostalgia Hits, Vol. 2",
+            "primary-type": "Album"
+          }
+        },
+        {
+          "id": "d4ca7a53-3579-4087-a693-c8a038500b2d",
+          "title": "The Best Jazz... Ever!",
+          "status": "Official",
+          "release-group": {
+            "id": "d24408bf-94b7-3219-b4c3-3884f909818e",
+            "title": "The Best Jazz... Ever!",
+            "primary-type": "Album"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b4b350d3-e54a-4478-a7aa-a7d624e27505",
+      "score": 100,
+      "title": "So What",
+      "length": 762000,
+      "video": null,
+      "artist-credit": [
+        {
+          "name": "Miles Davis",
+          "artist": {
+            "id": "561d854a-6a28-4aa7-8c99-323e6ce46c2a",
+            "name": "Miles Davis",
+            "sort-name": "Davis, Miles"
+          }
+        }
+      ],
+      "releases": [
+        {
+          "id": "509ef24e-723a-4b2e-9768-5e0d5b9d4a7e",
+          "title": "Miles Davis at the \"Blackhawk\", San Francisco, 1961, Volume 2",
+          "status": "Bootleg",
+          "release-group": {
+            "id": "d6165ca2-7796-32c8-a625-54cc475b3282",
+            "title": "Miles Davis at the \"Blackhawk\", San Francisco, 1961, Volume 2",
+            "primary-type": "Album"
+          }
+        }
+      ]
+    }
+  ]
+}

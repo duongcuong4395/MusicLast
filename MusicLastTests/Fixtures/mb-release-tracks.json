@@ -1,0 +1,74 @@
+{
+  "release-count": 128,
+  "releases": [
+    {
+      "id": "bee5e0cd-1767-4a8e-9578-6455e87ba60b",
+      "title": "Kind of Blue",
+      "status": "Official",
+      "date": "1959-08-17",
+      "media": [
+        {
+          "position": 1,
+          "format": "12\" Vinyl",
+          "tracks": [
+            {
+              "id": "42861e8d-c381-347a-a7c7-8a061482e226",
+              "number": "A1",
+              "title": "So What",
+              "length": 545426,
+              "recording": {
+                "id": "60f750f4-d222-46b7-ad5c-905334c9a48a",
+                "title": "So What",
+                "length": 545426
+              }
+            },
+            {
+              "id": "3d852cfd-21a8-32bb-9ba0-314ed536c702",
+              "number": "A2",
+              "title": "Freddie Freeloader",
+              "length": 575800,
+              "recording": {
+                "id": "852bf62a-29f9-4026-abc5-86d6e973196f",
+                "title": "Freddie Freeloader",
+                "length": 575800
+              }
+            },
+            {
+              "id": "16b52074-3218-3330-badb-138ee966075d",
+              "number": "A3",
+              "title": "Blue in Green",
+              "length": 328666,
+              "recording": {
+                "id": "67a9794c-153a-4a24-82ec-9eace7e208f2",
+                "title": "Blue in Green",
+                "length": 328666
+              }
+            },
+            {
+              "id": "4f7bdaab-f342-3d59-88f8-2a0480497f18",
+              "number": "B1",
+              "title": "All Blues",
+              "length": 693800,
+              "recording": {
+                "id": "b7ebe185-21e9-4400-a17a-3d0cee232925",
+                "title": "All Blues",
+                "length": 693800
+              }
+            },
+            {
+              "id": "938628b8-24da-391f-9d2f-16c6f864b9ee",
+              "number": "B2",
+              "title": "Flamenco Sketches",
+              "length": 564800,
+              "recording": {
+                "id": "250b3f1d-7620-42a9-87b3-5d1a166e0f2f",
+                "title": "Flamenco Sketches",
+                "length": 564800
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

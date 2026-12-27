@@ -1,0 +1,72 @@
+//
+//  SearchViewModel.swift
+//  MusicLast
+//
+
+import Foundation
+
+enum SearchScope: String, CaseIterable, Sendable {
+    case album = "Album"
+    case artist = "Artist"
+    case track = "Track"
+}
+
+@MainActor
+@Observable
+final class SearchViewModel {
+    var text = "" {
+        didSet { textChanged(from: oldValue) }
+    }
+    
+    var scope: SearchScope = .album {
+        didSet {
+            if scope != oldValue { search() }
+        }
+    }
+    
+    let albums = ListLoader<Album>()
+    let artists = ListLoader<Artist>()
+    let tracks = ListLoader<Track>()
+    
+    @ObservationIgnored private let service: any MusicService
+    /// How long the user has to stop typing before a search is sent.
+    @ObservationIgnored private let typingDelay: Duration
+    
+    init(service: any MusicService, typingDelay: Duration = .milliseconds(450)) {
+        self.service = service
+        self.typingDelay = typingDelay
+    }
+    
+    var query: String {
+        Self.query(from: text)
+    }
+    
+    private static func query(from text: String) -> String {
+        text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    
+    private func textChanged(from oldText: String) {
+        guard query != Self.query(from: oldText) else { return }
+        if query.isEmpty {
+            albums.reset()
+            artists.reset()
+            tracks.reset()
+        } else {
+            search(after: typingDelay)
+        }
+    }
+    
+    /// Searches only the visible scope. The others load when the user opens them.
+    private func search(after delay: Duration = .zero) {
+        let query = query
+        guard !query.isEmpty else { return }
+        switch scope {
+        case .album:
+            albums.load(key: query, after: delay) { [service] in try await service.searchAlbums(query) }
+        case .artist:
+            artists.load(key: query, after: delay) { [service] in try await service.searchArtists(query) }
+        case .track:
+            tracks.load(key: query, after: delay) { [service] in try await service.searchTracks(query) }
+        }
+    }
+}

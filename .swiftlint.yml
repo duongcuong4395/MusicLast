@@ -1,0 +1,14 @@
+included:
+  - MusicLast
+  - MusicLastTests
+disabled_rules:
+  - trailing_whitespace # Xcode keeps the indentation of empty lines.
+line_length:
+  warning: 140
+  error: 200
+identifier_name:
+  min_length: 1
+nesting: # Response types mirror the JSON they describe.
+  type_level: 3
+type_name:
+  max_length: 45

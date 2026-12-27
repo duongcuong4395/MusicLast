@@ -1,0 +1,85 @@
+import Foundation
+import Testing
+@testable import MusicLast
+
+@MainActor
+struct SearchViewModelTests {
+    @Test func searchesOnceAfterTypingStops() async throws {
+        let calls = Recorder()
+        let model = SearchViewModel(service: StubMusicService(onSearchAlbums: { text in
+            await calls.add(text)
+            return [.sample(text)]
+        }), typingDelay: .milliseconds(100))
+        for text in ["j", "ja", "jaz", "jazz", "jazz "] { model.text = text }
+        #expect(model.albums.state == .loading)
+        try await eventually { model.albums.state == .loaded }
+        #expect(await calls.values == ["jazz"])
+        #expect(model.albums.items.map(\.id) == ["jazz"])
+    }
+    
+    @Test func searchesOnlyTheVisibleScope() async throws {
+        let calls = Recorder()
+        let model = SearchViewModel(service: StubMusicService(
+            onSearchAlbums: { _ in await calls.add("album"); return [.sample("a")] },
+            onSearchArtists: { _ in await calls.add("artist"); return [Artist(id: "1", name: "A")] },
+            onSearchTracks: { _ in await calls.add("track"); return [] }
+        ), typingDelay: .zero)
+        model.text = "jazz"
+        try await eventually { model.albums.state == .loaded }
+        #expect(await calls.values == ["album"])
+        model.scope = .artist
+        try await eventually { model.artists.state == .loaded }
+        model.scope = .album
+        model.scope = .track
+        try await eventually { model.tracks.state == .empty }
+        #expect(await calls.values == ["album", "artist", "track"])
+    }
+    
+    @Test func anOldAnswerNeverReplacesANewerOne() async throws {
+        let slow = Gate(), started = Recorder(), finished = Recorder()
+        let model = SearchViewModel(service: StubMusicService(onSearchAlbums: { text in
+            await started.add(text)
+            if text == "old" { await slow.wait() }
+            await finished.add(text)
+            return [.sample(text)]
+        }), typingDelay: .zero)
+        model.text = "old"
+        try await eventually { await started.values == ["old"] }
+        model.text = "new"
+        try await eventually { model.albums.state == .loaded }
+        await slow.open()
+        try await eventually { await finished.values.count == 2 }
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(model.albums.items.map(\.id) == ["new"])
+        #expect(model.albums.state == .loaded)
+    }
+    
+    @Test func showsAnErrorAndRecoversOnRetry() async throws {
+        let calls = Recorder()
+        let model = SearchViewModel(service: StubMusicService(onSearchAlbums: { text in
+            await calls.add(text)
+            if await calls.values.count == 1 { throw MusicServiceError.offline }
+            return [.sample(text)]
+        }), typingDelay: .zero)
+        model.text = "jazz"
+        try await eventually { model.albums.state == .failed(MusicServiceError.offline.message) }
+        #expect(model.albums.items.isEmpty)
+        model.albums.retry()
+        try await eventually { model.albums.state == .loaded }
+        #expect(await calls.values == ["jazz", "jazz"])
+    }
+    
+    @Test func clearingTheTextStopsTheSearch() async throws {
+        let calls = Recorder()
+        let model = SearchViewModel(service: StubMusicService(onSearchAlbums: { text in
+            await calls.add(text)
+            return []
+        }), typingDelay: .milliseconds(50))
+        model.text = "jazz"
+        model.text = "  "
+        #expect(model.albums.state == .idle)
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(await calls.values.isEmpty)
+        #expect(model.albums.state == .idle)
+    }
+}
