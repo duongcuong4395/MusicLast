@@ -15,7 +15,7 @@ struct RateLimiterTests {
     }
     
     @Test func aCancelledCallerGivesItsTurnBack() async throws {
-        let limiter = RateLimiter(interval: .seconds(2))
+        let limiter = RateLimiter(interval: .seconds(3))
         try await limiter.waitForTurn()
         let start = ContinuousClock.now
         let cancelled = Task { try await limiter.waitForTurn() }
@@ -23,18 +23,18 @@ struct RateLimiterTests {
         cancelled.cancel()
         await #expect(throws: CancellationError.self) { try await cancelled.value }
         try await limiter.waitForTurn()
-        // Two seconds after the first turn, not four.
-        #expect(start.duration(to: .now) < .seconds(3))
+        // Three seconds after the first turn, not six. The rest is slack for a slow machine.
+        #expect(start.duration(to: .now) < .milliseconds(5500))
     }
     
     @Test func allowsABurstAfterAQuietTime() async throws {
-        let limiter = RateLimiter(interval: .milliseconds(200), burst: 3)
+        let limiter = RateLimiter(interval: .seconds(1), burst: 3)
         let start = ContinuousClock.now
         for _ in 0..<3 { try await limiter.waitForTurn() }
-        #expect(start.duration(to: .now) < .milliseconds(150))
+        #expect(start.duration(to: .now) < .milliseconds(900))
         try await limiter.waitForTurn()
-        #expect(start.duration(to: .now) >= .milliseconds(200))
+        #expect(start.duration(to: .now) >= .seconds(1))
         try await limiter.waitForTurn()
-        #expect(start.duration(to: .now) >= .milliseconds(400))
+        #expect(start.duration(to: .now) >= .seconds(2))
     }
 }

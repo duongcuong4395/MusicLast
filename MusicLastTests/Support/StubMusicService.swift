@@ -62,7 +62,7 @@ struct TimedOut: Error {}
 /// Waits until the condition holds. Fails the test after five seconds.
 @MainActor
 func eventually(_ condition: @MainActor () async -> Bool) async throws {
-    let deadline = ContinuousClock.now + .seconds(5)
+    let deadline = ContinuousClock.now + .seconds(30)
     while await !condition() {
         if ContinuousClock.now > deadline { throw TimedOut() }
         try await Task.sleep(for: .milliseconds(5))

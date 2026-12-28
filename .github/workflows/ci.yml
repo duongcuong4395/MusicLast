@@ -25,14 +25,28 @@ jobs:
   test:
     # GitHub often has no free Arm Macs (macos-15, macos-26), so this uses an Intel one.
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash # Fails when any command in a pipe does.
     env:
       # Its iOS SDK is 26.2, the version of the simulator below.
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      XCODE_OPTIONS: -project MusicLast.xcodeproj -scheme MusicLast -derivedDataPath build CODE_SIGNING_ALLOWED=NO
+      DESTINATION: platform=iOS Simulator,name=iPhone 17,OS=26.2
     steps:
       - uses: actions/checkout@v7
-      - name: Build and test
+      - name: Build
+        run: xcodebuild build-for-testing $XCODE_OPTIONS -destination "$DESTINATION" ONLY_ACTIVE_ARCH=YES | tee build.log
+      - name: Start the simulator
         run: |
-          xcodebuild test -project MusicLast.xcodeproj -scheme MusicLast \
-            -destination "platform=iOS Simulator,name=iPhone 17,OS=26.2" \
-            CODE_SIGNING_ALLOWED=NO
+          id=$(xcrun simctl list devices "iOS 26.2" available | grep "iPhone 17 (" | grep -oE "[0-9A-F-]{36}" | head -1)
+          xcrun simctl boot "$id"
+          xcrun simctl bootstatus "$id"
+      - name: Test
+        run: xcodebuild test-without-building $XCODE_OPTIONS -destination "$DESTINATION" -parallel-testing-enabled NO | tee test.log
+      - name: Show what failed
+        if: failure()
+        run: |
+          # The log is for signed-in users only, but anyone can see these.
+          cat build.log test.log 2>/dev/null | grep -E "error:|✘" | sort -u | head -20 | sed 's/^/::error::/' || true
