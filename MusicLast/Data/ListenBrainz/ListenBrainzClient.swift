@@ -26,7 +26,7 @@ struct ListenBrainzClient: Sendable {
         ])
         var albumsByArtist: [String: Int] = [:]
         var seen = Set<String>()
-        var albums = response.payload.releaseGroups.compactMap { dto -> Album? in
+        return response.payload.releaseGroups.compactMap { dto -> Album? in
             guard let id = dto.id, seen.insert(id).inserted else { return nil }
             let artist = dto.artistIDs?.first ?? dto.artistName
             albumsByArtist[artist, default: 0] += 1
@@ -34,14 +34,21 @@ struct ListenBrainzClient: Sendable {
             return Album(id: id, title: dto.name, artistName: dto.artistName, artistID: dto.artistIDs?.first,
                          artwork: Artwork(imageID: dto.imageID, releaseID: dto.imageReleaseID, albumID: id))
         }
-        
-        let facts = try await albumFacts(ids: albums.map(\.id))
-        for index in albums.indices {
-            guard let fact = facts[albums[index].id] else { continue }
-            albums[index].year = fact.album?.date.year
-            albums[index].genres = fact.genres
+    }
+    
+    /// Year and genres by album ID.
+    func facts(albumIDs ids: [String]) async throws -> [String: AlbumFacts] {
+        var facts: [String: AlbumFacts] = [:]
+        // IDs travel in the URL, so keep each request short.
+        for start in stride(from: 0, to: ids.count, by: 50) {
+            let batch = ids[start..<min(start + 50, ids.count)]
+            let response: [String: ListenBrainzDTO.AlbumFacts] = try await api.get("metadata/release_group/", query: [
+                URLQueryItem(name: "release_group_mbids", value: batch.joined(separator: ",")),
+                URLQueryItem(name: "inc", value: "artist tag release")
+            ])
+            facts.merge(response.mapValues { AlbumFacts(year: $0.album?.date.year, genres: $0.genres) }) { first, _ in first }
         }
-        return albums
+        return facts
     }
     
     func topAlbums(artistID: String) async throws -> [Album] {
@@ -69,20 +76,6 @@ struct ListenBrainzClient: Sendable {
         guard !ids.isEmpty else { return [:] }
         let response: [ListenBrainzDTO.Popularity] = try await api.post("popularity/\(kind.rawValue)", body: [kind.bodyKey: ids])
         return Dictionary(response.map { ($0.id, $0.listeners ?? 0) }, uniquingKeysWith: max)
-    }
-    
-    private func albumFacts(ids: [String]) async throws -> [String: ListenBrainzDTO.AlbumFacts] {
-        var facts: [String: ListenBrainzDTO.AlbumFacts] = [:]
-        // IDs travel in the URL, so keep each request short.
-        for start in stride(from: 0, to: ids.count, by: 50) {
-            let batch = ids[start..<min(start + 50, ids.count)]
-            let response: [String: ListenBrainzDTO.AlbumFacts] = try await api.get("metadata/release_group/", query: [
-                URLQueryItem(name: "release_group_mbids", value: batch.joined(separator: ",")),
-                URLQueryItem(name: "inc", value: "artist tag release")
-            ])
-            facts.merge(response) { first, _ in first }
-        }
-        return facts
     }
 }
 

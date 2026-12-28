@@ -20,7 +20,9 @@ final class SearchViewModel {
     
     var scope: SearchScope = .album {
         didSet {
-            if scope != oldValue { search() }
+            guard scope != oldValue else { return }
+            cancelHiddenSearches()
+            search()
         }
     }
     
@@ -54,6 +56,13 @@ final class SearchViewModel {
         } else {
             search(after: typingDelay)
         }
+    }
+    
+    /// MusicBrainz takes one request per second, so a search nobody sees would hold up the visible one.
+    private func cancelHiddenSearches() {
+        if scope != .album { albums.cancel() }
+        if scope != .artist { artists.cancel() }
+        if scope != .track { tracks.cancel() }
     }
     
     /// Searches only the visible scope. The others load when the user opens them.

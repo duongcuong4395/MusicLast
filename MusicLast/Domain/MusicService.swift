@@ -8,8 +8,10 @@ import Foundation
 /// Everything the screens need from a music catalogue.
 /// View models depend on this protocol, so tests and other data sources can replace it.
 protocol MusicService: Sendable {
-    /// Albums many people are listening to now, with their genres.
+    /// Albums many people are listening to now, without year and genres.
     func popularAlbums() async throws -> [Album]
+    /// Year and genres by album ID. Albums nothing is known about are left out.
+    func facts(albumIDs: [String]) async throws -> [String: AlbumFacts]
     
     func searchAlbums(_ text: String) async throws -> [Album]
     func searchArtists(_ text: String) async throws -> [Artist]

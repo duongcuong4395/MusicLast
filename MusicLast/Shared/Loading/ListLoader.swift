@@ -33,9 +33,17 @@ final class ListLoader<Item: Sendable> {
         start(after: .zero)
     }
     
-    func reset() {
+    /// Stops a load that nobody is waiting for. Finished content stays, and the next `load` starts again.
+    func cancel() {
+        guard state == .loading else { return }
         task?.cancel()
         task = nil
+        key = nil
+        state = .idle
+    }
+    
+    func reset() {
+        cancel()
         key = nil
         fetch = nil
         items = []

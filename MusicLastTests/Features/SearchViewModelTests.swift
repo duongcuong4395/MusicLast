@@ -69,6 +69,35 @@ struct SearchViewModelTests {
         #expect(await calls.values == ["jazz", "jazz"])
     }
     
+    @Test func leavingAScopeCancelsItsSearch() async throws {
+        let calls = Recorder(), cancelled = Recorder()
+        let model = SearchViewModel(service: StubMusicService(
+            onSearchAlbums: { text in
+                await calls.add(text)
+                guard await calls.values.count == 1 else { return [.sample(text)] }
+                do {
+                    try await Task.sleep(for: .seconds(60))
+                } catch {
+                    await cancelled.add(text)
+                    throw error
+                }
+                return []
+            },
+            onSearchArtists: { _ in [Artist(id: "1", name: "A")] }
+        ), typingDelay: .zero)
+        model.text = "jazz"
+        try await eventually { await calls.values == ["jazz"] }
+        model.scope = .artist
+        try await eventually { await cancelled.values == ["jazz"] }
+        try await eventually { model.artists.state == .loaded }
+        #expect(model.albums.state == .idle)
+        
+        // Coming back searches again, and does not touch what the other scope already has.
+        model.scope = .album
+        try await eventually { model.albums.state == .loaded }
+        #expect(model.artists.state == .loaded)
+    }
+    
     @Test func clearingTheTextStopsTheSearch() async throws {
         let calls = Recorder()
         let model = SearchViewModel(service: StubMusicService(onSearchAlbums: { text in

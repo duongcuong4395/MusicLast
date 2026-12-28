@@ -35,6 +35,12 @@ struct OpenMusicService: MusicService {
         }
     }
     
+    func facts(albumIDs: [String]) async throws -> [String: AlbumFacts] {
+        try await cache.value(for: "facts:\(albumIDs.joined(separator: ","))", lifetime: .seconds(24 * 3600)) {
+            try await listenBrainz.facts(albumIDs: albumIDs)
+        }
+    }
+    
     func searchAlbums(_ text: String) async throws -> [Album] {
         let matches = try await cache.value(for: "albums:\(text.lowercased())", lifetime: .seconds(3600)) {
             try await musicBrainz.searchAlbums(text)

@@ -4,6 +4,7 @@ import Foundation
 /// A `MusicService` whose answers each test decides.
 struct StubMusicService: MusicService {
     var onPopularAlbums: @Sendable () async throws -> [Album] = { [] }
+    var onFacts: @Sendable ([String]) async throws -> [String: AlbumFacts] = { _ in [:] }
     var onSearchAlbums: @Sendable (String) async throws -> [Album] = { _ in [] }
     var onSearchArtists: @Sendable (String) async throws -> [Artist] = { _ in [] }
     var onSearchTracks: @Sendable (String) async throws -> [Track] = { _ in [] }
@@ -13,6 +14,7 @@ struct StubMusicService: MusicService {
     var onTracks: @Sendable (String) async throws -> [Track] = { _ in [] }
     
     func popularAlbums() async throws -> [Album] { try await onPopularAlbums() }
+    func facts(albumIDs: [String]) async throws -> [String: AlbumFacts] { try await onFacts(albumIDs) }
     func searchAlbums(_ text: String) async throws -> [Album] { try await onSearchAlbums(text) }
     func searchArtists(_ text: String) async throws -> [Artist] { try await onSearchArtists(text) }
     func searchTracks(_ text: String) async throws -> [Track] { try await onSearchTracks(text) }

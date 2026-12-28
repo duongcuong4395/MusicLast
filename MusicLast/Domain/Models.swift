@@ -19,6 +19,13 @@ struct Album: Identifiable, Hashable, Sendable {
     var genres: [String] = []
 }
 
+/// What the popular albums chart leaves out.
+struct AlbumFacts: Hashable, Sendable {
+    var year: String?
+    /// Most used genre first.
+    var genres: [String]
+}
+
 struct Artist: Identifiable, Hashable, Sendable {
     let id: String
     var name: String

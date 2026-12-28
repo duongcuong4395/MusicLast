@@ -16,13 +16,22 @@ struct ArtworkView: View {
     @Environment(\.displayScale) private var displayScale
     
     var body: some View {
-        KFImage(artwork?.url(pixels: size * displayScale))
+        KFImage(url)
             .placeholder { DrawnCover(title: title, size: size) }
+            .onFailure { error in
+                if let artwork { MissingCovers.shared.note(artwork, error: error) }
+            }
+            .cancelOnDisappear(true)
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             .accessibilityHidden(true)
+    }
+    
+    private var url: URL? {
+        guard let artwork, !MissingCovers.shared.contains(artwork) else { return nil }
+        return artwork.url(pixels: size * displayScale)
     }
 }
 
