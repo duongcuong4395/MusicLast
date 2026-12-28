@@ -9,7 +9,7 @@ struct ArtistList: View {
     let artists: [Artist]
     
     var body: some View {
-        LazyVStack(spacing: 14) {
+        RowGrid {
             ForEach(artists) { artist in
                 NavigationLink(value: Route.artist(artist)) {
                     ArtistRow(artist: artist)
@@ -33,14 +33,14 @@ private struct ArtistRow: View {
                 if let genre = artist.genre {
                     Text(genre)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
                 .font(.caption.bold())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .accessibilityHidden(true)
         }
         .contentShape(Rectangle())

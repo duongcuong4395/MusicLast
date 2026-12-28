@@ -43,6 +43,24 @@ final class SearchViewModel {
         Self.query(from: text)
     }
     
+    /// What the visible search came back with, for VoiceOver. Nil while there is nothing to say.
+    var resultSummary: String? {
+        switch scope {
+        case .album: Self.summary(of: albums, one: "album", many: "albums")
+        case .artist: Self.summary(of: artists, one: "artist", many: "artists")
+        case .track: Self.summary(of: tracks, one: "track", many: "tracks")
+        }
+    }
+    
+    private static func summary<Item>(of list: ListLoader<Item>, one: String, many: String) -> String? {
+        switch list.state {
+        case .idle, .loading: nil
+        case .loaded: "\(list.items.count) \(list.items.count == 1 ? one : many) found"
+        case .empty: "No \(many) found"
+        case .failed(let message): message
+        }
+    }
+    
     private static func query(from text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }

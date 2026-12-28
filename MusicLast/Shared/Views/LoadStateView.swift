@@ -76,12 +76,12 @@ struct DetailStateView: View {
         case .empty:
             Text("No details available.")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         case .failed(let message):
             VStack(alignment: .leading) {
                 Text(message)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                 Button("Try Again", action: retry)
                     .font(.caption.bold())
             }

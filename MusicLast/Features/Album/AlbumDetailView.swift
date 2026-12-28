@@ -77,10 +77,12 @@ struct AlbumDetailView: View {
 private struct AlbumTrackList: View {
     let tracks: [Track]
     
+    @Environment(\.dynamicTypeSize) private var typeSize
+    
     var body: some View {
         if tracks.isEmpty {
             Text("No track list available.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
         } else {
             VStack(spacing: 0) {
                 // The same recording can appear twice on an album, so number the rows instead of using its ID.
@@ -90,13 +92,21 @@ private struct AlbumTrackList: View {
                             .font(.subheadline.monospacedDigit())
                             .foregroundStyle(.tint)
                             .frame(minWidth: 22, alignment: .trailing)
-                        Text(track.title)
-                            .font(.body)
-                        Spacer(minLength: 8)
-                        if let duration = track.duration {
-                            Text(duration.trackTime)
-                                .font(.subheadline.monospacedDigit())
-                                .foregroundStyle(.secondary)
+                        // Large text needs the whole width for the title.
+                        let layout = typeSize.isAccessibilitySize
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
+                        layout {
+                            Text(track.title)
+                                .font(.body)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if let duration = track.duration {
+                                Text(duration.trackTime)
+                                    .font(.subheadline.monospacedDigit())
+                                    .foregroundStyle(.quiet)
+                                    .accessibilityLabel(duration.spokenTrackTime)
+                                    .padding(.leading, typeSize.isAccessibilitySize ? 0 : 14)
+                            }
                         }
                     }
                     .padding(.vertical, 11)

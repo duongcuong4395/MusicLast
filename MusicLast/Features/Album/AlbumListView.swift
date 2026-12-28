@@ -12,6 +12,8 @@ struct AlbumShelf: View {
     /// Opens the full list of this genre.
     var genre: String?
     
+    @Environment(\.dynamicTypeSize) private var typeSize
+    
     var body: some View {
         if !albums.isEmpty {
             VStack(alignment: .leading, spacing: 14) {
@@ -21,7 +23,7 @@ struct AlbumShelf: View {
                     LazyHStack(alignment: .top, spacing: 16) {
                         ForEach(albums) { album in
                             AlbumLink(album: album, origin: title) {
-                                AlbumCard(album: album, size: 148)
+                                AlbumCard(album: album, size: typeSize.isAccessibilitySize ? 230 : 148)
                             }
                         }
                     }
@@ -62,8 +64,11 @@ struct AlbumGrid: View {
     let albums: [Album]
     let origin: String
     
+    @Environment(\.dynamicTypeSize) private var typeSize
+    
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16, alignment: .top)], spacing: 24) {
+        let minimumWidth: CGFloat = typeSize.isAccessibilitySize ? 230 : 150
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: 16, alignment: .top)], spacing: 24) {
             ForEach(albums) { album in
                 AlbumLink(album: album, origin: origin) {
                     AlbumCard(album: album)
@@ -89,8 +94,7 @@ struct AlbumCard: View {
                         GeometryReader { cover($0.size.width) }
                     }
             }
-            // Everything on a shelf is as tall as the first album, so titles there get one line.
-            AlbumCaption(album: album, titleLines: size == nil ? 2 : 1)
+            AlbumCaption(album: album, isOnShelf: size != nil)
         }
         .frame(width: size)
     }
@@ -104,19 +108,35 @@ struct AlbumCard: View {
 struct AlbumCaption: View {
     let album: Album
     var titleFont = Font.itemTitle
-    var titleLines = 2
+    /// Everything on a shelf is as tall as the first album, so all captions there must have the same height.
+    var isOnShelf = false
+    
+    @Environment(\.dynamicTypeSize) private var typeSize
     
     var body: some View {
+        // Hardly a word fits on one line at the largest text sizes.
+        let isLarge = typeSize.isAccessibilitySize
         VStack(alignment: .leading, spacing: 3) {
             Text(album.title)
                 .font(titleFont)
-                .lineLimit(titleLines)
+                .captionLines(isOnShelf ? (isLarge ? 2 : 1) : (isLarge ? nil : 2), reserved: isOnShelf)
             Text([album.artistName, album.year].compactMap(\.self).joined(separator: " · "))
                 .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .foregroundStyle(.quiet)
+                .captionLines(isLarge ? (isOnShelf ? 2 : nil) : 1, reserved: isOnShelf)
         }
         .multilineTextAlignment(.leading)
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func captionLines(_ count: Int?, reserved: Bool) -> some View {
+        if let count, reserved {
+            lineLimit(count, reservesSpace: true)
+        } else {
+            lineLimit(count)
+        }
     }
 }
 
@@ -138,7 +158,7 @@ struct AlbumRow: View {
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
                 .font(.caption.bold())
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.quiet)
                 .accessibilityHidden(true)
         }
     }

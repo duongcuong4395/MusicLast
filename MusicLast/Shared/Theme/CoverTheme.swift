@@ -20,6 +20,8 @@ struct CoverTheme: Equatable, Sendable {
     
     static let backdropBrightness = 0.34
     static let accentSaturation = 0.36
+    /// Of the accent colour behind a genre tag.
+    static let tagOpacity = 0.16
     var backdropSaturation: Double { min(max(saturation, 0.4), 0.75) }
     
     /// For covers that are missing or have no colour of their own. It matches the drawn cover.
@@ -77,6 +79,11 @@ struct CoverTheme: Equatable, Sendable {
         }
         return CoverTheme(image: image) ?? fallback
     }
+}
+
+extension ShapeStyle where Self == Color {
+    /// Less important text. The system's secondary colour is too dark on the light part of a backdrop.
+    static var quiet: Color { .white.opacity(0.75) }
 }
 
 extension View {

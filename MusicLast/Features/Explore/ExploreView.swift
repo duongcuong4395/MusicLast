@@ -32,7 +32,7 @@ struct ExploreView: View {
                     }
                     Text("Search by the iTunes Store. Music data from MusicBrainz and ListenBrainz. Covers from the Cover Art Archive.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                         .padding(.horizontal, Layout.margin)
                 }
                 .padding(.vertical, 8)
@@ -57,7 +57,7 @@ private struct FeaturedRecords: View {
                     AlbumLink(album: album, origin: "featured") {
                         VStack(alignment: .leading, spacing: 14) {
                             RecordSleeve(album: album, size: size)
-                            AlbumCaption(album: album, titleFont: .coverTitle, titleLines: 1)
+                            AlbumCaption(album: album, titleFont: .coverTitle, isOnShelf: true)
                                 .frame(width: size, alignment: .leading)
                         }
                     }

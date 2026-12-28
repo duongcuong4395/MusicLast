@@ -29,8 +29,10 @@ struct GenreView: View {
 struct GenreCards: View {
     let model: ExploreViewModel
     
+    @ScaledMetric(relativeTo: .title3) private var minimumWidth: CGFloat = 160
+    
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: 12)], spacing: 12) {
             ForEach(model.genres, id: \.self) { genre in
                 NavigationLink(value: Route.genre(genre)) {
                     GenreCard(genre: genre, hue: model.hue(of: genre))

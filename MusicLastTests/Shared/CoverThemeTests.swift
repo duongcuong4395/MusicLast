@@ -39,15 +39,34 @@ struct CoverThemeTests {
         for step in 0..<72 {
             for saturation in [0, 0.5, 1] {
                 let theme = CoverTheme(hue: Double(step) / 72, saturation: saturation)
-                let backdrop = luminance(theme.backdrop)
-                #expect((luminance(theme.accent) + 0.05) / (backdrop + 0.05) >= 4.5, "hue \(theme.hue)")
-                #expect(1.05 / (backdrop + 0.05) >= 4.5, "hue \(theme.hue)")
+                let tag = theme.accent.opacity(CoverTheme.tagOpacity)
+                #expect(contrast(of: .white, on: theme.backdrop) >= 4.5, "hue \(theme.hue)")
+                #expect(contrast(of: theme.accent, on: theme.backdrop) >= 4.5, "hue \(theme.hue)")
+                #expect(contrast(of: .quiet, on: theme.backdrop) >= 4.5, "hue \(theme.hue)")
+                #expect(contrast(of: .white, on: tag, over: theme.backdrop) >= 4.5, "hue \(theme.hue)")
             }
         }
     }
     
-    private func luminance(_ color: Color) -> Double {
+    private func contrast(of text: Color, on background: Color, over backdrop: Color? = nil) -> Double {
+        let background = backdrop.map { blend(background, over: components($0)) } ?? components(background)
+        let light = luminance(blend(text, over: background)), dark = luminance(background)
+        return (max(light, dark) + 0.05) / (min(light, dark) + 0.05)
+    }
+    
+    private func components(_ color: Color) -> [Double] {
         let color = color.resolve(in: EnvironmentValues())
-        return 0.2126 * Double(color.linearRed) + 0.7152 * Double(color.linearGreen) + 0.0722 * Double(color.linearBlue)
+        return [Double(color.red), Double(color.green), Double(color.blue)]
+    }
+    
+    /// Mixes the way the screen does, in sRGB.
+    private func blend(_ color: Color, over background: [Double]) -> [Double] {
+        let opacity = Double(color.resolve(in: EnvironmentValues()).opacity)
+        return zip(components(color), background).map { $0 * opacity + $1 * (1 - opacity) }
+    }
+    
+    private func luminance(_ components: [Double]) -> Double {
+        let linear = components.map { $0 <= 0.04045 ? $0 / 12.92 : pow(($0 + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
     }
 }

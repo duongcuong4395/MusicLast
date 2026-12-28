@@ -35,6 +35,22 @@ struct SearchViewModelTests {
         #expect(await calls.values == ["album", "artist", "track"])
     }
     
+    @Test func saysWhatTheVisibleSearchFound() async throws {
+        let model = SearchViewModel(service: StubMusicService(
+            onSearchAlbums: { _ in [.sample("a")] },
+            onSearchArtists: { _ in [Artist(id: "1", name: "A"), Artist(id: "2", name: "B")] },
+            onSearchTracks: { _ in [] }
+        ), typingDelay: .zero)
+        #expect(model.resultSummary == nil)
+        model.text = "jazz"
+        #expect(model.resultSummary == nil)
+        try await eventually { model.resultSummary == "1 album found" }
+        model.scope = .artist
+        try await eventually { model.resultSummary == "2 artists found" }
+        model.scope = .track
+        try await eventually { model.resultSummary == "No tracks found" }
+    }
+    
     @Test func anOldAnswerNeverReplacesANewerOne() async throws {
         let slow = Gate(), started = Recorder(), finished = Recorder()
         let model = SearchViewModel(service: StubMusicService(onSearchAlbums: { text in

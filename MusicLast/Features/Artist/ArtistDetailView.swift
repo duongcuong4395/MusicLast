@@ -47,15 +47,20 @@ struct ArtistDetailView: View {
             LoadableContent(state: model.tracks.state, hasContent: !model.tracks.items.isEmpty, emptyTitle: "No Tracks",
                             emptyMessage: "This artist has no tracks yet.", retry: model.tracks.retry) {
                 VStack(alignment: .leading, spacing: 14) {
-                    ForEach(showsAllTracks ? model.tracks.items : Array(model.tracks.items.prefix(Self.shortListCount))) {
-                        TrackRow(track: $0)
+                    RowGrid {
+                        ForEach(showsAllTracks ? model.tracks.items : Array(model.tracks.items.prefix(Self.shortListCount))) {
+                            TrackRow(track: $0)
+                        }
                     }
                     if !showsAllTracks, model.tracks.items.count > Self.shortListCount {
-                        Button("Show all \(model.tracks.items.count) tracks") {
+                        Button {
                             withAnimation { showsAllTracks = true }
+                        } label: {
+                            Text("Show all \(model.tracks.items.count) tracks")
+                                .font(.subheadline.bold())
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
                         }
-                        .font(.subheadline.bold())
-                        .frame(minHeight: 44)
                     }
                 }
             }
@@ -66,10 +71,25 @@ struct ArtistDetailView: View {
 private struct ArtistHeader: View {
     let model: ArtistDetailViewModel
     
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    
     var body: some View {
+        let fan = CoverFan(albums: Array(model.albums.items.prefix(3)), name: model.artist.name)
+        if sizeClass == .regular {
+            HStack(spacing: 40) {
+                fan.frame(width: CoverFan.width)
+                about.frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 14) {
+                fan.frame(maxWidth: .infinity)
+                about
+            }
+        }
+    }
+    
+    private var about: some View {
         VStack(alignment: .leading, spacing: 14) {
-            CoverFan(albums: Array(model.albums.items.prefix(3)), name: model.artist.name)
-                .frame(maxWidth: .infinity)
             Text(model.artist.name)
                 .font(.screenTitle)
                 .accessibilityAddTraits(.isHeader)
@@ -125,9 +145,12 @@ private struct CoverFan: View {
     let albums: [Album]
     let name: String
     
-    private let size: CGFloat = 150
+    private static let size: CGFloat = 150
+    /// With the covers at the sides.
+    static let width = size * 2.1
     
     var body: some View {
+        let size = Self.size
         ZStack {
             if albums.isEmpty {
                 VinylDisc(hue: DrawnCover.hue(for: name), size: size * 1.2, text: DrawnCover.initials(of: name))

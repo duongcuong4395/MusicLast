@@ -31,6 +31,10 @@ struct SearchPageView: View {
         .textInputAutocapitalization(.never)
         .scrollDismissesKeyboard(.immediately)
         .coverTheme(artwork: topAlbum?.artwork, title: topAlbum?.title ?? "Search")
+        // VoiceOver stays in the search field, so say what came back.
+        .onChange(of: search.resultSummary) { _, summary in
+            if let summary { AccessibilityNotification.Announcement(summary).post() }
+        }
     }
     
     /// The best match gives the results their colour.
@@ -65,7 +69,7 @@ struct SearchPageView: View {
                     withAnimation(.snappy) { display.style.toggle() }
                 } label: {
                     Image(systemName: display.style == .grid ? "list.bullet" : "square.grid.2x2")
-                        .frame(width: 44, height: 44)
+                        .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel(display.style == .grid ? "Show as list" : "Show as grid")
@@ -84,7 +88,7 @@ struct SearchPageView: View {
                 case .grid:
                     AlbumGrid(albums: search.albums.items, origin: "search")
                 case .list:
-                    LazyVStack(spacing: 14) {
+                    RowGrid {
                         ForEach(search.albums.items) { album in
                             AlbumLink(album: album, origin: "search") { AlbumRow(album: album) }
                         }
@@ -99,7 +103,7 @@ struct SearchPageView: View {
         case .track:
             LoadableContent(state: search.tracks.state, hasContent: !search.tracks.items.isEmpty,
                             emptyTitle: "No Tracks", retry: search.tracks.retry) {
-                LazyVStack(spacing: 14) {
+                RowGrid {
                     ForEach(search.tracks.items) { TrackRow(track: $0) }
                 }
             }

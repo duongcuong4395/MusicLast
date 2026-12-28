@@ -13,4 +13,9 @@ extension Duration {
             : .time(pattern: .minuteSecond)
         return formatted(time)
     }
+    
+    /// "9 minutes, 5 seconds". VoiceOver reads "9:05" like a time of day.
+    var spokenTrackTime: String {
+        formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+    }
 }

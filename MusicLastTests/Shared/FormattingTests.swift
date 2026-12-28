@@ -23,6 +23,20 @@ struct FormattingTests {
         #expect(Duration.seconds(3723).trackTime == "1:02:03")
     }
     
+    @Test func spokenTrackTime() {
+        // The words depend on the language of the device.
+        let spoken = Duration.seconds(545).spokenTrackTime
+        #expect(spoken.contains("9") && spoken.contains("5"))
+        #expect(!spoken.contains(":"))
+    }
+    
+    @Test func genreTitle() {
+        #expect("contemporary r&b".genreTitle == "Contemporary R&B")
+        #expect("edm".genreTitle == "EDM")
+        #expect("uk garage".genreTitle == "UK Garage")
+        #expect("k-pop".genreTitle == "K-Pop")
+    }
+    
     @Test func year() {
         #expect(Optional("1959-08-17").year == "1959")
         #expect(Optional("").year == nil)
