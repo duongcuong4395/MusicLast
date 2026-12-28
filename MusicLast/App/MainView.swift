@@ -9,9 +9,6 @@ struct MainView: View {
     @State private var search: SearchViewModel
     @State private var explore: ExploreViewModel
     @State private var display = DisplaySettings()
-    @State private var selectedArtist: Artist?
-    
-    @Namespace private var animation
     
     private let service: any MusicService
     
@@ -22,43 +19,20 @@ struct MainView: View {
     }
     
     var body: some View {
-        VStack {
-            header
-            if let selectedArtist {
-                ArtistDetailView(artist: selectedArtist, service: service, animation: animation) {
-                    withAnimation(.spring()) { self.selectedArtist = nil }
-                }
-            } else {
-                SearchPageView(search: search, explore: explore, animation: animation) { artist in
-                    withAnimation { selectedArtist = artist }
-                }
+        TabView {
+            TabStack(service: service, explore: explore) {
+                ExploreView(model: explore)
             }
+            .tabItem { Label("Discover", systemImage: "opticaldisc") }
+            TabStack(service: service, explore: explore) {
+                SearchPageView(search: search, explore: explore)
+            }
+            .tabItem { Label("Search", systemImage: "magnifyingglass") }
         }
-        .padding()
+        .tint(Color(.accent))
         .environment(display)
-    }
-    
-    private var header: some View {
-        VStack {
-            HStack {
-                Text("MusicLast")
-                    .font(.system(size: 35, weight: .bold, design: .serif))
-                    .foregroundStyle(.red)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button {
-                    withAnimation(.spring()) { display.style.toggle() }
-                } label: {
-                    Image(systemName: display.style.iconName)
-                        .font(.title2)
-                        .padding()
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(display.style == .grid ? "Show as list" : "Show as grid")
-            }
-            Text("Search by the iTunes Store. Music data from MusicBrainz and ListenBrainz. Covers from the Cover Art Archive.")
-                .font(.caption)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
+        // Both tabs use the chart, so it does not belong to either of them.
+        .onAppear(perform: explore.load)
+        .task(id: explore.state) { await explore.loadGenres() }
     }
 }

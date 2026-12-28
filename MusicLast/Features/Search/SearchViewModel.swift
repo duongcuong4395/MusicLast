@@ -5,10 +5,10 @@
 
 import Foundation
 
-enum SearchScope: String, CaseIterable, Sendable {
-    case album = "Album"
-    case artist = "Artist"
-    case track = "Track"
+enum SearchScope: CaseIterable, Sendable {
+    case album
+    case artist
+    case track
 }
 
 @MainActor

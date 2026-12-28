@@ -4,42 +4,62 @@
 //
 
 import SwiftUI
+import WrappingHStack
 
 struct ArtistDetailView: View {
     @State private var model: ArtistDetailViewModel
+    @State private var showsAllTracks = false
     
-    private let animation: Namespace.ID
-    private let close: () -> Void
-    private let listHeight = UIScreen.main.bounds.height / 2.5
+    private static let shortListCount = 8
     
-    init(artist: Artist, service: any MusicService, animation: Namespace.ID, close: @escaping () -> Void) {
+    init(artist: Artist, service: any MusicService) {
         _model = State(initialValue: ArtistDetailViewModel(artist: artist, service: service))
-        self.animation = animation
-        self.close = close
     }
     
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack {
-                Button(action: close) {
-                    Label("Back", systemImage: "chevron.left")
-                        .font(.title3)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                Divider()
+        // Covers arrive one by one, so take the colour from the first album that has one.
+        let cover = model.albums.items.prefix(3).first { $0.artwork != nil }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
                 ArtistHeader(model: model)
-                    .matchedGeometryEffect(id: model.artist.id, in: animation)
-                AlbumListView(albums: model.albums.items, state: model.albums.state, title: "Albums",
-                              emptyMessage: "This artist has no albums yet.", retry: model.albums.retry)
-                    .frame(height: listHeight)
-                TopTrackListView(tracks: model.tracks)
-                    .frame(height: listHeight)
+                    .padding(.horizontal, Layout.margin)
+                albums
+                tracks
+                    .padding(.horizontal, Layout.margin)
             }
+            .padding(.vertical, 8)
         }
+        .coverTheme(artwork: cover?.artwork, title: model.artist.name)
         .task { await model.load() }
         .onDisappear(perform: model.cancel)
+    }
+    
+    private var albums: some View {
+        LoadableContent(state: model.albums.state, hasContent: !model.albums.items.isEmpty, emptyTitle: "No Albums",
+                        emptyMessage: "This artist has no albums yet.", retry: model.albums.retry) {
+            AlbumShelf(title: "Albums", albums: model.albums.items)
+        }
+    }
+    
+    private var tracks: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            SectionHeader(title: "Tracks")
+            LoadableContent(state: model.tracks.state, hasContent: !model.tracks.items.isEmpty, emptyTitle: "No Tracks",
+                            emptyMessage: "This artist has no tracks yet.", retry: model.tracks.retry) {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(showsAllTracks ? model.tracks.items : Array(model.tracks.items.prefix(Self.shortListCount))) {
+                        TrackRow(track: $0)
+                    }
+                    if !showsAllTracks, model.tracks.items.count > Self.shortListCount {
+                        Button("Show all \(model.tracks.items.count) tracks") {
+                            withAnimation { showsAllTracks = true }
+                        }
+                        .font(.subheadline.bold())
+                        .frame(minHeight: 44)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -47,61 +67,83 @@ private struct ArtistHeader: View {
     let model: ArtistDetailViewModel
     
     var body: some View {
-        VStack(alignment: .leading) {
-            HStack(spacing: 12) {
-                ArtistAvatar(name: model.artist.name)
-                VStack(alignment: .leading) {
-                    Text(model.artist.name)
-                        .font(.system(size: 18, weight: .bold, design: .serif))
-                        .accessibilityAddTraits(.isHeader)
-                    if let genre = model.artist.genre {
-                        Text(genre)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+        VStack(alignment: .leading, spacing: 14) {
+            CoverFan(albums: Array(model.albums.items.prefix(3)), name: model.artist.name)
+                .frame(maxWidth: .infinity)
+            Text(model.artist.name)
+                .font(.screenTitle)
+                .accessibilityAddTraits(.isHeader)
+            if let detail = model.detail.value {
+                facts(detail)
+            } else {
+                if let genre = model.artist.genre {
+                    Text(genre)
+                        .font(.headline)
+                        .foregroundStyle(.tint)
                 }
-                Spacer()
-            }
-            Group {
-                if let detail = model.detail.value {
-                    facts(detail)
-                } else {
-                    DetailStateView(state: model.detail.state) {
-                        Task { await model.loadDetail() }
-                    }
+                DetailStateView(state: model.detail.state) {
+                    Task { await model.loadDetail() }
                 }
+                .frame(minHeight: 60)
             }
-            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
-            .padding(10)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 5, style: .continuous))
         }
     }
     
+    @ViewBuilder
     private func facts(_ detail: ArtistDetail) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            let origin = [detail.area, detail.activeYears].compactMap(\.self).joined(separator: " · ")
-            if !origin.isEmpty {
-                Text(origin)
-                    .font(.caption.bold())
-            }
-            if !detail.genres.isEmpty {
-                Text(detail.genres.map { "#\($0)" }.joined(separator: "  "))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            if !detail.links.isEmpty {
-                HStack(spacing: 15) {
-                    ForEach(detail.links) { link in
-                        Link(link.title, destination: link.url)
-                            .font(.caption)
+        let origin = [detail.area, detail.activeYears].compactMap(\.self).joined(separator: " · ")
+        if !origin.isEmpty {
+            Text(origin)
+                .font(.headline)
+                .foregroundStyle(.tint)
+        }
+        if !detail.genres.isEmpty {
+            GenreTags(genres: detail.genres)
+        }
+        if !detail.links.isEmpty {
+            WrappingHStack(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 0) {
+                ForEach(detail.links) { link in
+                    Link(destination: link.url) {
+                        HStack(spacing: 3) {
+                            Text(link.title)
+                            Image(systemName: "arrow.up.right")
+                                .imageScale(.small)
+                                .accessibilityHidden(true)
+                        }
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .frame(minHeight: 44)
                     }
                 }
             }
-            if origin.isEmpty, detail.genres.isEmpty, detail.links.isEmpty {
-                Text("No details available.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Up to three covers held like cards, or the artist's own record until there are any.
+private struct CoverFan: View {
+    let albums: [Album]
+    let name: String
+    
+    private let size: CGFloat = 150
+    
+    var body: some View {
+        ZStack {
+            if albums.isEmpty {
+                VinylDisc(hue: DrawnCover.hue(for: name), size: size * 1.2, text: DrawnCover.initials(of: name))
+            } else {
+                // The first album lies on top, so draw it last.
+                ForEach(Array(albums.enumerated()).reversed(), id: \.element.id) { index, album in
+                    let side: Double = [0, -1, 1][index]
+                    ArtworkView(artwork: album.artwork, title: album.title, size: size)
+                        .shadow(color: .black.opacity(0.4), radius: 8, y: 5)
+                        .scaleEffect(index == 0 ? 1 : 0.86)
+                        .rotationEffect(.degrees(side * 9))
+                        .offset(x: side * size * 0.56, y: index == 0 ? 0 : 8)
+                }
             }
         }
+        .frame(height: size * 1.25)
+        .accessibilityHidden(true)
     }
 }

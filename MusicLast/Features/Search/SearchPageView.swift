@@ -8,97 +8,132 @@ import SwiftUI
 struct SearchPageView: View {
     @Bindable var search: SearchViewModel
     let explore: ExploreViewModel
-    let animation: Namespace.ID
-    let openArtist: (Artist) -> Void
+    
+    @Environment(DisplaySettings.self) private var display
     
     var body: some View {
-        VStack {
-            SearchField(text: $search.text)
-            Divider()
-            if search.query.isEmpty {
-                ExploreView(model: explore)
-            } else {
-                HStack {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if search.query.isEmpty {
+                    browse
+                } else {
+                    scopes
+                    results
+                }
+            }
+            .padding(.horizontal, Layout.margin)
+            .padding(.vertical, 8)
+        }
+        .navigationTitle("Search")
+        .searchable(text: $search.text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Albums, artists, tracks")
+        // Names of artists and albums are rarely dictionary words, so autocorrect would change them.
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
+        .scrollDismissesKeyboard(.immediately)
+        .coverTheme(artwork: topAlbum?.artwork, title: topAlbum?.title ?? "Search")
+    }
+    
+    /// The best match gives the results their colour.
+    private var topAlbum: Album? {
+        search.query.isEmpty ? nil : search.albums.items.first
+    }
+    
+    @ViewBuilder
+    private var browse: some View {
+        if !explore.genres.isEmpty {
+            SectionHeader(title: "Browse by genre")
+            GenreCards(model: explore)
+        }
+    }
+    
+    private var scopes: some View {
+        HStack(spacing: 8) {
+            // Scrolls when large text does not fit.
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
                     ForEach(SearchScope.allCases, id: \.self) { scope in
-                        SearchScopeButton(scope: scope, isActive: search.scope == scope) {
-                            withAnimation { search.scope = scope }
+                        ScopeButton(title: scope.title, isActive: search.scope == scope) {
+                            withAnimation(.snappy) { search.scope = scope }
                         }
                     }
                 }
-                results
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            if search.scope == .album {
+                Button {
+                    withAnimation(.snappy) { display.style.toggle() }
+                } label: {
+                    Image(systemName: display.style == .grid ? "list.bullet" : "square.grid.2x2")
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(display.style == .grid ? "Show as list" : "Show as grid")
             }
         }
+        .frame(minHeight: 44)
     }
     
     @ViewBuilder
     private var results: some View {
         switch search.scope {
         case .album:
-            AlbumListView(albums: search.albums.items, state: search.albums.state, retry: search.albums.retry)
-        case .artist:
-            ArtistListView(artists: search.artists, animation: animation, open: openArtist)
-        case .track:
-            TrackListView(tracks: search.tracks)
-        }
-    }
-}
-
-struct SearchField: View {
-    @Binding var text: String
-    
-    var body: some View {
-        HStack {
-            Image(systemName: "magnifyingglass")
-                .padding(.leading, 5)
-                .accessibilityHidden(true)
-            // Names of artists and albums are rarely dictionary words, so autocorrect would change them.
-            TextField("Enter album, track, artist", text: $text)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(.never)
-                .submitLabel(.search)
-            
-            if !text.isEmpty {
-                Button {
-                    text = ""
-                } label: {
-                    Image(systemName: "xmark.circle")
+            LoadableContent(state: search.albums.state, hasContent: !search.albums.items.isEmpty,
+                            emptyTitle: "No Albums", retry: search.albums.retry) {
+                switch display.style {
+                case .grid:
+                    AlbumGrid(albums: search.albums.items, origin: "search")
+                case .list:
+                    LazyVStack(spacing: 14) {
+                        ForEach(search.albums.items) { album in
+                            AlbumLink(album: album, origin: "search") { AlbumRow(album: album) }
+                        }
+                    }
                 }
-                .padding(.trailing, 5)
-                .accessibilityLabel("Clear search")
+            }
+        case .artist:
+            LoadableContent(state: search.artists.state, hasContent: !search.artists.items.isEmpty,
+                            emptyTitle: "No Artists", retry: search.artists.retry) {
+                ArtistList(artists: search.artists.items)
+            }
+        case .track:
+            LoadableContent(state: search.tracks.state, hasContent: !search.tracks.items.isEmpty,
+                            emptyTitle: "No Tracks", retry: search.tracks.retry) {
+                LazyVStack(spacing: 14) {
+                    ForEach(search.tracks.items) { TrackRow(track: $0) }
+                }
             }
         }
-        .padding(.vertical, 3)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 
-struct SearchScopeButton: View {
-    let scope: SearchScope
+private struct ScopeButton: View {
+    let title: String
     let isActive: Bool
     let action: () -> Void
     
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 20) {
-                Image(systemName: iconName)
-                Text(scope.rawValue)
-                    .font(isActive ? .callout.bold() : .callout)
-            }
-            .padding(.vertical, 5)
-            .padding(.horizontal, 10)
-            .background(.ultraThinMaterial.opacity(isActive ? 1 : 0),
-                        in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isActive ? AnyShapeStyle(.black) : AnyShapeStyle(.primary))
+                .padding(.horizontal, 16)
+                .frame(minHeight: 36)
+                .background(isActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.white.opacity(0.12)), in: Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
-    
-    private var iconName: String {
-        let name = switch scope {
-        case .album: "magazine"
-        case .artist: "person.2.crop.square.stack"
-        case .track: "newspaper"
+}
+
+private extension SearchScope {
+    var title: String {
+        switch self {
+        case .album: "Albums"
+        case .artist: "Artists"
+        case .track: "Tracks"
         }
-        return isActive ? name + ".fill" : name
     }
 }

@@ -11,7 +11,7 @@ struct ArtworkView: View {
     let artwork: Artwork?
     let title: String
     let size: CGFloat
-    var cornerRadius: CGFloat = 10
+    var cornerRadius: CGFloat = Layout.coverCorner
     
     @Environment(\.displayScale) private var displayScale
     
@@ -35,20 +35,38 @@ struct ArtworkView: View {
     }
 }
 
-/// Initial letters on a colour that is always the same for the same title.
+/// A sleeve in a colour that is always the same for the same title. Large ones carry the title, small ones its initials.
 struct DrawnCover: View {
     let title: String
     let size: CGFloat
     
     var body: some View {
+        let hue = Self.hue(for: title)
         ZStack {
-            Rectangle()
-                .fill(Color(hue: Self.hue(for: title), saturation: 0.45, brightness: 0.55).gradient)
-            Text(Self.initials(of: title))
-                .font(.system(size: size * 0.36, weight: .bold, design: .serif))
-                .foregroundStyle(.white)
+            LinearGradient(colors: [Color(hue: hue, saturation: 0.62, brightness: 0.62),
+                                    Color(hue: (hue + 0.08).truncatingRemainder(dividingBy: 1), saturation: 0.7, brightness: 0.3)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            ForEach(0..<4, id: \.self) { ring in
+                Circle()
+                    .stroke(.white.opacity(0.13), lineWidth: max(1, size * 0.012))
+                    .frame(width: size * (0.5 + 0.32 * Double(ring)))
+                    .offset(x: size * 0.42, y: size * 0.42)
+            }
+            if size >= 100 {
+                Text(title)
+                    .font(.system(size: size * 0.115, weight: .bold, design: .serif))
+                    .lineLimit(4)
+                    .minimumScaleFactor(0.7)
+                    .padding(size * 0.08)
+                    .frame(width: size, height: size, alignment: .topLeading)
+            } else {
+                Text(Self.initials(of: title))
+                    .font(.system(size: size * 0.36, weight: .bold, design: .serif))
+            }
         }
+        .foregroundStyle(.white)
         .frame(width: size, height: size)
+        .clipped()
     }
     
     nonisolated static func initials(of title: String) -> String {

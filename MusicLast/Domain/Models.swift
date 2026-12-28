@@ -78,9 +78,10 @@ enum Artwork: Hashable, Sendable {
     /// The same for the album as a whole.
     case albumFront(albumID: String)
     
-    /// - Parameter pixels: longest side needed. The archive has 250, 500 and 1200.
+    /// - Parameter pixels: longest side needed. The archive also has 1200, which is slow to load and hardly looks better
+    ///   at the sizes used here.
     func url(pixels: CGFloat) -> URL? {
-        let size = [250, 500].first { CGFloat($0) >= pixels } ?? 1200
+        let size = pixels > 250 ? 500 : 250
         return switch self {
         case .image(let releaseID, let imageID):
             URL(string: "https://coverartarchive.org/release/\(releaseID)/\(imageID)-\(size).jpg")

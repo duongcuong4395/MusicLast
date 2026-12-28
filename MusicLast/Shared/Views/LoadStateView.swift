@@ -17,10 +17,8 @@ struct LoadStateView: View {
         case .idle, .loaded:
             EmptyView()
         case .loading:
-            ProgressView()
-                .controlSize(.large)
-                .frame(maxWidth: .infinity, minHeight: 120)
-                .accessibilityLabel("Loading")
+            SpinningRecord()
+                .frame(maxWidth: .infinity, minHeight: 160)
         case .empty:
             ContentUnavailableView(emptyTitle, systemImage: "music.note.list", description: Text(emptyMessage))
         case .failed(let message):
@@ -53,12 +51,12 @@ struct LoadableContent<Content: View>: View {
                 .allowsHitTesting(state != .loading)
                 .overlay {
                     if state == .loading {
-                        ProgressView().controlSize(.large)
+                        SpinningRecord()
                     }
                 }
         } else {
             LoadStateView(state: state, emptyTitle: emptyTitle, emptyMessage: emptyMessage, retry: retry)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, minHeight: 200)
         }
     }
 }
@@ -88,32 +86,5 @@ struct DetailStateView: View {
                     .font(.caption.bold())
             }
         }
-    }
-}
-
-/// Tappable title of a row that can be opened to show more.
-struct ExpandableRowHeader<Label: View>: View {
-    @Binding var isExpanded: Bool
-    @ViewBuilder var label: () -> Label
-    
-    var body: some View {
-        Button {
-            withAnimation { isExpanded.toggle() }
-        } label: {
-            HStack(alignment: .top) {
-                label()
-                    .multilineTextAlignment(.leading)
-                Spacer()
-                Image(systemName: "chevron.down")
-                    .font(.caption.bold())
-                    .foregroundStyle(.secondary)
-                    .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                    .accessibilityHidden(true)
-            }
-            .frame(minHeight: 44, alignment: .top)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(isExpanded ? "Hides details" : "Shows details")
     }
 }

@@ -9,13 +9,13 @@ struct FormattingTests {
         #expect(AppInfo.userAgent(name: nil, version: nil, contact: nil) == "MusicLast/1.0")
     }
     
-    @Test func artworkPicksTheSmallestImageThatIsLargeEnough() {
+    @Test func artworkPicksAnImageForTheSize() {
         let image = Artwork.image(releaseID: "r", imageID: 5)
         #expect(image.url(pixels: 150)?.absoluteString == "https://coverartarchive.org/release/r/5-250.jpg")
         #expect(image.url(pixels: 300)?.absoluteString == "https://coverartarchive.org/release/r/5-500.jpg")
         #expect(Artwork.releaseFront(releaseID: "r").url(pixels: 300)?.absoluteString == "https://coverartarchive.org/release/r/front-500")
         let front = Artwork.albumFront(albumID: "a")
-        #expect(front.url(pixels: 900)?.absoluteString == "https://coverartarchive.org/release-group/a/front-1200")
+        #expect(front.url(pixels: 900)?.absoluteString == "https://coverartarchive.org/release-group/a/front-500")
     }
     
     @Test func trackTime() {

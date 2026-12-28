@@ -20,12 +20,12 @@ struct SearchViewModelTests {
     @Test func searchesOnlyTheVisibleScope() async throws {
         let calls = Recorder()
         let model = SearchViewModel(service: StubMusicService(
-            onSearchAlbums: { _ in await calls.add("album"); return [.sample("a")] },
+            onSearchAlbums: { _ in await calls.add("album"); return [] },
             onSearchArtists: { _ in await calls.add("artist"); return [Artist(id: "1", name: "A")] },
             onSearchTracks: { _ in await calls.add("track"); return [] }
         ), typingDelay: .zero)
         model.text = "jazz"
-        try await eventually { model.albums.state == .loaded }
+        try await eventually { model.albums.state == .empty }
         #expect(await calls.values == ["album"])
         model.scope = .artist
         try await eventually { model.artists.state == .loaded }

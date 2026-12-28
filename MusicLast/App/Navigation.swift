@@ -1,0 +1,94 @@
+//
+//  Navigation.swift
+//  MusicLast
+//
+
+import SwiftUI
+
+/// Screens that can be opened from a list.
+enum Route: Hashable {
+    /// `origin` is the list it was opened from. The same album can be in several.
+    case album(Album, origin: String)
+    case artist(Artist)
+    case genre(String)
+    
+    fileprivate var coverID: String? {
+        if case .album(let album, let origin) = self { "\(origin)/\(album.id)" } else { nil }
+    }
+}
+
+/// Opens an album, with its cover growing into the next screen.
+struct AlbumLink<Label: View>: View {
+    @Environment(\.coverNamespace) private var namespace
+    
+    let album: Album
+    let origin: String
+    @ViewBuilder var label: () -> Label
+    
+    var body: some View {
+        let route = Route.album(album, origin: origin)
+        NavigationLink(value: route) {
+            label().contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .coverSource(id: route.coverID, in: namespace)
+        .accessibilityLabel([album.title, album.artistName, album.year].compactMap(\.self).joined(separator: ", "))
+    }
+}
+
+extension EnvironmentValues {
+    @Entry var coverNamespace: Namespace.ID?
+}
+
+/// A tab with its own history of screens.
+struct TabStack<Root: View>: View {
+    let service: any MusicService
+    let explore: ExploreViewModel
+    @ViewBuilder var root: () -> Root
+    
+    @Namespace private var covers
+    
+    var body: some View {
+        NavigationStack {
+            root()
+                .navigationDestination(for: Route.self) { route in
+                    destination(route)
+                        .navigationBarTitleDisplayMode(.inline)
+                }
+        }
+        .environment(\.coverNamespace, covers)
+    }
+    
+    @ViewBuilder
+    private func destination(_ route: Route) -> some View {
+        switch route {
+        case .album(let album, _):
+            AlbumDetailView(album: album, service: service)
+                .coverDestination(id: route.coverID, in: covers)
+        case .artist(let artist):
+            ArtistDetailView(artist: artist, service: service)
+        case .genre(let genre):
+            GenreView(genre: genre, hue: explore.hue(of: genre), albums: explore.albums(in: genre))
+        }
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func coverSource(id: String?, in namespace: Namespace.ID?) -> some View {
+        if #available(iOS 18, *), let id, let namespace {
+            matchedTransitionSource(id: id, in: namespace)
+        } else {
+            self
+        }
+    }
+    
+    @ViewBuilder
+    func coverDestination(id: String?, in namespace: Namespace.ID) -> some View {
+        if #available(iOS 18, *), let id {
+            navigationTransition(.zoom(sourceID: id, in: namespace))
+        } else {
+            self
+        }
+    }
+}

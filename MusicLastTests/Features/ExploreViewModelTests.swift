@@ -10,7 +10,7 @@ struct ExploreViewModelTests {
         "3": AlbumFacts(genres: ["rock", "pop"]), "4": AlbumFacts(genres: ["jazz"])
     ]
     
-    @Test func filtersByGenreWithoutAnotherRequest() async throws {
+    @Test func sortsByGenreWithoutAnotherRequest() async throws {
         let calls = Recorder()
         let model = ExploreViewModel(service: StubMusicService(
             onPopularAlbums: { [albums] in await calls.add("chart"); return albums },
@@ -23,10 +23,8 @@ struct ExploreViewModelTests {
         // Jazz has one album only, so it is not offered.
         #expect(model.genres == ["pop", "rock"])
         #expect(model.albums.first?.year == "1959")
-        model.toggle("rock")
-        #expect(model.albums.map(\.id) == ["1", "3"])
-        model.toggle("rock")
-        #expect(model.albums.count == 4)
+        #expect(abs(model.hue(of: "pop") - model.hue(of: "rock")) > 0.2)
+        #expect(model.albums(in: "rock").map(\.id) == ["1", "3"])
         model.load()
         await model.loadGenres()
         #expect(await calls.values == ["chart", "facts"])
@@ -39,15 +37,13 @@ struct ExploreViewModelTests {
             onFacts: { [facts] _ in await gate.wait(); return facts }
         ))
         await model.loadGenres()
-        #expect(!model.isWaitingForGenres)
         model.load()
         try await eventually { model.state == .loaded }
         let loading = Task { await model.loadGenres() }
         #expect(model.albums.count == 4)
-        #expect(model.isWaitingForGenres)
+        #expect(model.genres.isEmpty)
         await gate.open()
         await loading.value
-        #expect(!model.isWaitingForGenres)
         #expect(model.genres == ["pop", "rock"])
     }
     
@@ -65,7 +61,7 @@ struct ExploreViewModelTests {
         try await eventually { model.state == .loaded }
         await model.loadGenres()
         #expect(model.state == .loaded && model.albums.count == 4)
-        #expect(model.genres.isEmpty && !model.isWaitingForGenres)
+        #expect(model.genres.isEmpty)
         await model.loadGenres()
         #expect(model.genres == ["pop", "rock"])
     }

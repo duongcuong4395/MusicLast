@@ -5,12 +5,10 @@
 
 import Foundation
 
-/// Popular albums, which the user can narrow down by genre without another request.
+/// Popular albums, also sorted by genre.
 @MainActor
 @Observable
 final class ExploreViewModel {
-    private(set) var selectedGenre: String?
-    
     private let popular = ListLoader<Album>()
     /// Loaded after the chart, so the albums do not have to wait for it.
     private let facts = DetailLoader<[String: AlbumFacts]>()
@@ -22,12 +20,8 @@ final class ExploreViewModel {
     
     var state: LoadState { popular.state }
     
+    /// In chart order. Year and genres are added once they arrive.
     var albums: [Album] {
-        guard let selectedGenre else { return allAlbums }
-        return allAlbums.filter { $0.genres.contains(selectedGenre) }
-    }
-    
-    private var allAlbums: [Album] {
         guard let facts = facts.value else { return popular.items }
         return popular.items.map { album in
             guard let fact = facts[album.id] else { return album }
@@ -38,18 +32,23 @@ final class ExploreViewModel {
         }
     }
     
-    /// The albums are there and their genres may still come.
-    var isWaitingForGenres: Bool {
-        state == .loaded && [.idle, .loading].contains(facts.state)
+    func albums(in genre: String) -> [Album] {
+        albums.filter { $0.genres.contains(genre) }
     }
     
     /// Genres with at least two popular albums, most common first.
     var genres: [String] {
-        let counts = allAlbums.flatMap(\.genres).reduce(into: [String: Int]()) { $0[$1, default: 0] += 1 }
+        let counts = albums.flatMap(\.genres).reduce(into: [String: Int]()) { $0[$1, default: 0] += 1 }
         return counts.filter { $0.value > 1 }
             .sorted { ($1.value, $0.key) < ($0.value, $1.key) }
             .prefix(20)
             .map(\.key)
+    }
+    
+    /// Neighbours in the list get colours that are far apart.
+    func hue(of genre: String) -> Double {
+        guard let index = genres.firstIndex(of: genre) else { return DrawnCover.hue(for: genre) }
+        return (0.02 + Double(index) * 0.382).truncatingRemainder(dividingBy: 1)
     }
     
     func load() {
@@ -64,9 +63,5 @@ final class ExploreViewModel {
     
     func retry() {
         popular.retry()
-    }
-    
-    func toggle(_ genre: String) {
-        selectedGenre = selectedGenre == genre ? nil : genre
     }
 }
