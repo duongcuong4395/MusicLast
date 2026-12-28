@@ -56,7 +56,7 @@ struct MainView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(display.style == .grid ? "Show as list" : "Show as grid")
             }
-            Text("Music data from MusicBrainz and ListenBrainz. Covers from the Cover Art Archive.")
+            Text("Search by the iTunes Store. Music data from MusicBrainz and ListenBrainz. Covers from the Cover Art Archive.")
                 .font(.caption)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

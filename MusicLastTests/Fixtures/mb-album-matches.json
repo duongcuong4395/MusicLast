@@ -1,0 +1,26 @@
+{
+  "count": 2,
+  "offset": 0,
+  "release-groups": [
+    {
+      "id": "a9e30282-5b37-3f92-b897-b9659a1a312b",
+      "title": "Bitches Brew",
+      "primary-type": "Album",
+      "artist-credit": [
+        {
+          "name": "Miles Davis"
+        }
+      ]
+    },
+    {
+      "id": "8e8a594f-2175-38c7-a871-abb68ec363e7",
+      "title": "Kind of Blue",
+      "primary-type": "Album",
+      "artist-credit": [
+        {
+          "name": "Miles Davis"
+        }
+      ]
+    }
+  ]
+}

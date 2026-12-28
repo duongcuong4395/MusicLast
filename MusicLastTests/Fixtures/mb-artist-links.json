@@ -1,0 +1,32 @@
+{
+  "url-count": 2,
+  "url-offset": 0,
+  "urls": [
+    {
+      "id": "3f9c2d9e-bccb-467b-b066-7d1aa0d223db",
+      "resource": "https://itunes.apple.com/us/artist/id79798",
+      "relations": [
+        {
+          "type": "purchase for download",
+          "target-type": "artist",
+          "artist": {
+            "id": "2944824d-4c26-476f-a981-be849081942f"
+          }
+        }
+      ]
+    },
+    {
+      "id": "45ebd314-8aa8-4bfd-81d3-5bcaf3554503",
+      "resource": "https://music.apple.com/us/artist/295015",
+      "relations": [
+        {
+          "type": "streaming",
+          "artist": {
+            "id": "87c5dedd-371d-4a53-9f7f-80522fb7f3cb"
+          },
+          "target-type": "artist"
+        }
+      ]
+    }
+  ]
+}

@@ -8,20 +8,24 @@ struct StubMusicService: MusicService {
     var onSearchAlbums: @Sendable (String) async throws -> [Album] = { _ in [] }
     var onSearchArtists: @Sendable (String) async throws -> [Artist] = { _ in [] }
     var onSearchTracks: @Sendable (String) async throws -> [Track] = { _ in [] }
-    var onArtistDetail: @Sendable (String) async throws -> ArtistDetail = { _ in ArtistDetail(genres: [], links: []) }
-    var onTopAlbums: @Sendable (String) async throws -> [Album] = { _ in [] }
-    var onTopTracks: @Sendable (String) async throws -> [Track] = { _ in [] }
-    var onTracks: @Sendable (String) async throws -> [Track] = { _ in [] }
+    var onCovers: @Sendable ([CoverQuery], CoverMethod) async throws -> [CoverQuery: Artwork] = { _, _ in [:] }
+    var onDetail: @Sendable (Artist) async throws -> ArtistDetail = { _ in ArtistDetail(genres: [], links: []) }
+    var onAlbumsBy: @Sendable (Artist) async throws -> [Album] = { _ in [] }
+    var onTracksBy: @Sendable (Artist) async throws -> [Track] = { _ in [] }
+    var onTracks: @Sendable (Album) async throws -> [Track] = { _ in [] }
     
     func popularAlbums() async throws -> [Album] { try await onPopularAlbums() }
     func facts(albumIDs: [String]) async throws -> [String: AlbumFacts] { try await onFacts(albumIDs) }
     func searchAlbums(_ text: String) async throws -> [Album] { try await onSearchAlbums(text) }
     func searchArtists(_ text: String) async throws -> [Artist] { try await onSearchArtists(text) }
     func searchTracks(_ text: String) async throws -> [Track] { try await onSearchTracks(text) }
-    func artistDetail(id: String) async throws -> ArtistDetail { try await onArtistDetail(id) }
-    func topAlbums(artistID: String) async throws -> [Album] { try await onTopAlbums(artistID) }
-    func topTracks(artistID: String) async throws -> [Track] { try await onTopTracks(artistID) }
-    func tracks(albumID: String) async throws -> [Track] { try await onTracks(albumID) }
+    func covers(for queries: [CoverQuery], by method: CoverMethod) async throws -> [CoverQuery: Artwork] {
+        try await onCovers(queries, method)
+    }
+    func detail(of artist: Artist) async throws -> ArtistDetail { try await onDetail(artist) }
+    func albums(by artist: Artist) async throws -> [Album] { try await onAlbumsBy(artist) }
+    func tracks(by artist: Artist) async throws -> [Track] { try await onTracksBy(artist) }
+    func tracks(of album: Album) async throws -> [Track] { try await onTracks(album) }
 }
 
 extension Album {

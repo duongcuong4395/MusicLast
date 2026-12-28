@@ -1,0 +1,47 @@
+{
+  "resultCount": 6,
+  "results": [
+    {
+      "wrapperType": "artist",
+      "artistName": "Adele",
+      "artistLinkUrl": "https://music.apple.com/us/artist/adele/262836961?uo=4",
+      "artistId": 262836961,
+      "primaryGenreName": "Pop"
+    },
+    {
+      "wrapperType": "artist",
+      "artistName": "Adele",
+      "artistLinkUrl": "https://music.apple.com/us/artist/adele/563040812?uo=4",
+      "artistId": 563040812,
+      "primaryGenreName": "Christian"
+    },
+    {
+      "wrapperType": "artist",
+      "artistName": "Adele",
+      "artistLinkUrl": "https://music.apple.com/us/artist/adele/1268134202?uo=4",
+      "artistId": 1268134202,
+      "primaryGenreName": "Pop"
+    },
+    {
+      "wrapperType": "artist",
+      "artistName": "Adele",
+      "artistLinkUrl": "https://music.apple.com/us/artist/adele/1536946882?uo=4",
+      "artistId": 1536946882,
+      "primaryGenreName": "Hip-Hop/Rap"
+    },
+    {
+      "wrapperType": "artist",
+      "artistName": "Adele",
+      "artistLinkUrl": "https://music.apple.com/us/artist/adele/1653862462?uo=4",
+      "artistId": 1653862462,
+      "primaryGenreName": "Techno"
+    },
+    {
+      "wrapperType": "artist",
+      "artistName": "Adele Roberts",
+      "artistLinkUrl": "https://music.apple.com/us/artist/adele-roberts/1162871067?uo=4",
+      "artistId": 1162871067,
+      "primaryGenreName": "Pop"
+    }
+  ]
+}

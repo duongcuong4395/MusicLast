@@ -34,6 +34,11 @@ struct AlbumRow: View {
                 if isExpanded {
                     if let tracks = tracks.value {
                         AlbumTrackList(tracks: tracks)
+                        if let url = album.webURL {
+                            Link("Open in Apple Music", destination: url)
+                                .font(.caption.bold())
+                                .padding(.bottom, 8)
+                        }
                     } else {
                         DetailStateView(state: tracks.state) {
                             Task { await load() }
@@ -49,7 +54,7 @@ struct AlbumRow: View {
     
     private func load() async {
         guard let service else { return }
-        await tracks.load { [id = album.id] in try await service.tracks(albumID: id) }
+        await tracks.load { [album] in try await service.tracks(of: album) }
     }
 }
 

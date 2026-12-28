@@ -5,18 +5,9 @@
 
 import Foundation
 
-/// What people listen to: popular albums, an artist's best known work, and listener counts.
+/// What people listen to, and facts about those albums. An artist's best known work needs a personal token,
+/// which an app cannot keep secret, so it is not used.
 struct ListenBrainzClient: Sendable {
-    enum Kind: String {
-        case album = "release-group"
-        case artist = "artist"
-        case track = "recording"
-        
-        var bodyKey: String {
-            rawValue.replacingOccurrences(of: "-", with: "_") + "_mbids"
-        }
-    }
-    
     let api: APIClient
     
     /// Popular albums this month. Large fan communities can fill the chart, so each artist gets at most two.
@@ -31,7 +22,7 @@ struct ListenBrainzClient: Sendable {
             let artist = dto.artistIDs?.first ?? dto.artistName
             albumsByArtist[artist, default: 0] += 1
             guard albumsByArtist[artist, default: 0] <= limit else { return nil }
-            return Album(id: id, title: dto.name, artistName: dto.artistName, artistID: dto.artistIDs?.first,
+            return Album(id: id, title: dto.name, artistName: dto.artistName,
                          artwork: Artwork(imageID: dto.imageID, releaseID: dto.imageReleaseID, albumID: id))
         }
     }
@@ -49,33 +40,6 @@ struct ListenBrainzClient: Sendable {
             facts.merge(response.mapValues { AlbumFacts(year: $0.album?.date.year, genres: $0.genres) }) { first, _ in first }
         }
         return facts
-    }
-    
-    func topAlbums(artistID: String) async throws -> [Album] {
-        let response: [ListenBrainzDTO.AlbumFacts] = try await api.get("popularity/top-release-groups-for-artist/\(artistID)")
-        return response.prefix(50).compactMap { dto in
-            guard let id = dto.id, let title = dto.album?.name else { return nil }
-            return Album(id: id, title: title, artistName: dto.artist?.name ?? "", artistID: artistID,
-                         year: dto.album?.date.year,
-                         artwork: Artwork(imageID: dto.album?.imageID, releaseID: dto.album?.imageReleaseID, albumID: id),
-                         genres: dto.genres)
-        }
-    }
-    
-    func topTracks(artistID: String) async throws -> [Track] {
-        let response: [ListenBrainzDTO.TopRecording] = try await api.get("popularity/top-recordings-for-artist/\(artistID)")
-        return response.prefix(50).map { dto in
-            Track(id: dto.id, title: dto.name, artistName: dto.artistName, albumTitle: dto.albumName,
-                  duration: dto.length.map { .milliseconds($0) },
-                  artwork: Artwork(imageID: dto.imageID, releaseID: dto.imageReleaseID, albumID: nil))
-        }
-    }
-    
-    /// Number of listeners for each ID.
-    func listeners(_ kind: Kind, ids: [String]) async throws -> [String: Int] {
-        guard !ids.isEmpty else { return [:] }
-        let response: [ListenBrainzDTO.Popularity] = try await api.post("popularity/\(kind.rawValue)", body: [kind.bodyKey: ids])
-        return Dictionary(response.map { ($0.id, $0.listeners ?? 0) }, uniquingKeysWith: max)
     }
 }
 

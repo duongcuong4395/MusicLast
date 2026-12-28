@@ -8,37 +8,46 @@ struct MusicBrainzClientTests {
         return (MusicBrainzClient(api: .test(transport)), transport)
     }
     
-    @Test func albumSearchKeepsAlbumsAndEPs() async throws {
-        let (client, transport) = client("mb-release-group-search")
-        let matches = try await client.searchAlbums("kind of blue")
-        // The recorded answer has six items. One of them is a single.
-        #expect(matches.count == 5)
-        let album = try #require(matches.map(\.item).first { $0.artistName == "Miles Davis" })
-        #expect(album.title == "Kind of Blue")
-        #expect(album.year == "1959")
-        #expect(album.artistID == "561d854a-6a28-4aa7-8c99-323e6ce46c2a")
-        #expect(album.artwork == .albumFront(albumID: album.id))
+    private let kindOfBlue = CoverQuery(appleAlbumID: "300865074", albumTitle: "Kind of Blue (Legacy Edition)", artistName: "Miles Davis")
+    private let unknown = CoverQuery(appleAlbumID: "1", albumTitle: "Kind of Blue", artistName: "Somebody Else")
+    
+    @Test func findsAnArtistByApplesID() async throws {
+        let (client, transport) = client("mb-artist-links")
+        #expect(try await client.artistID(appleArtistID: "79798") == "2944824d-4c26-476f-a981-be849081942f")
         let request = try #require(await transport.requests.first)
-        #expect(request.queryValue("query") == "kind of blue")
-        #expect(request.queryValue("dismax") == "true")
-        #expect(request.queryValue("fmt") == "json")
+        #expect(request.queryValue("inc") == "artist-rels")
+        #expect(request.url?.query()?.contains("music.apple.com/us/artist/79798") == true)
+        #expect(request.url?.query()?.contains("itunes.apple.com/us/artist/id79798") == true)
     }
     
-    @Test func artistSearch() async throws {
-        let matches = try await client("mb-artist-search").0.searchArtists("miles davis")
-        #expect(matches.map(\.score) == [100, 73, 67])
-        #expect(matches[0].item == Artist(id: "561d854a-6a28-4aa7-8c99-323e6ce46c2a", name: "Miles Davis",
-                                          summary: "jazz trumpeter, bandleader, songwriter", country: "United States"))
-        #expect(matches[2].item.summary == nil)
+    @Test func anArtistWithoutALinkIsNotFound() async throws {
+        let client = MusicBrainzClient(api: .test(StubTransport { _, _ in .json(#"{"urls": []}"#) }))
+        await #expect(throws: MusicServiceError.notFound) { try await client.artistID(appleArtistID: "1") }
     }
     
-    @Test func trackSearch() async throws {
-        let track = try #require(try await client("mb-recording-search").0.searchTracks("so what").first?.item)
-        #expect(track.title == "So What")
-        #expect(track.artistName == "Miles Davis")
-        #expect(track.albumTitle == "Smash Nostalgia Hits, Vol. 2")
-        #expect(track.duration == .seconds(547))
-        #expect(track.webURL?.absoluteString == "https://musicbrainz.org/recording/b1df41c8-68ff-4e22-b236-612f990b776f")
+    @Test func findsCoversByLink() async throws {
+        let (client, transport) = client("mb-album-links")
+        let covers = try await client.linkedCovers(for: [kindOfBlue, unknown])
+        #expect(covers == [kindOfBlue: .releaseFront(releaseID: "4c5c46ae-cc25-4528-a4df-740e6b2990c5")])
+        #expect(await transport.requests.count == 1)
+    }
+    
+    @Test func findsCoversByTitleAndArtist() async throws {
+        let (client, transport) = client("mb-album-matches")
+        let covers = try await client.matchingCovers(for: [kindOfBlue, unknown])
+        #expect(covers == [kindOfBlue: .albumFront(albumID: "8e8a594f-2175-38c7-a871-abb68ec363e7")])
+        let query = try #require(await transport.requests.first?.queryValue("query"))
+        #expect(query.hasPrefix(#"(releasegroup:"Kind of Blue" AND artist:"Miles Davis") OR "#))
+    }
+    
+    @Test func prefersTheAlbumToItsTitleSong() async throws {
+        let client = MusicBrainzClient(api: .test(StubTransport { _, _ in .json("""
+            {"release-groups": [
+              {"id": "song", "title": "Hello", "primary-type": "Single", "artist-credit": [{"name": "A"}]},
+              {"id": "album", "title": "Hello", "primary-type": "Album", "artist-credit": [{"name": "A"}]}]}
+            """) }))
+        let query = CoverQuery(albumTitle: #"Hello "live""#, artistName: "A"), plain = CoverQuery(albumTitle: "Hello", artistName: "A")
+        #expect(try await client.matchingCovers(for: [query, plain]) == [plain: .albumFront(albumID: "album")])
     }
     
     @Test func artistDetail() async throws {
@@ -68,15 +77,8 @@ struct MusicBrainzClientTests {
     }
     
     @Test func missingFieldsAreAccepted() async throws {
-        let transport = StubTransport { request, _ in
-            request.url!.path().hasSuffix("recording")
-                ? .json(#"{"recordings": [{"id": "1", "title": "T", "length": null}]}"#)
-                : .json(#"{"id": "1", "name": "N", "life-span": {"begin": "1999", "ended": false}}"#)
-        }
-        let client = MusicBrainzClient(api: .test(transport))
-        let track = try #require(try await client.searchTracks("t").first?.item)
-        #expect(track.duration == nil && track.artwork == nil && track.artistName.isEmpty)
-        #expect(try await client.artistDetail(id: "1").activeYears == "1999 – present")
+        let transport = StubTransport { _, _ in .json(#"{"id": "1", "life-span": {"begin": "1999", "ended": false}}"#) }
+        #expect(try await MusicBrainzClient(api: .test(transport)).artistDetail(id: "1").activeYears == "1999 – present")
     }
     
     @Test func joinsSeveralArtists() async throws {

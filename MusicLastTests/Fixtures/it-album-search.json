@@ -1,0 +1,65 @@
+{
+  "resultCount": 6,
+  "results": [
+    {
+      "wrapperType": "collection",
+      "artistId": 32940,
+      "collectionId": 269572838,
+      "artistName": "Michael Jackson",
+      "collectionName": "Thriller",
+      "collectionViewUrl": "https://music.apple.com/us/album/thriller/269572838?uo=4",
+      "releaseDate": "1982-11-29T08:00:00Z",
+      "primaryGenreName": "Pop"
+    },
+    {
+      "wrapperType": "collection",
+      "artistId": 32940,
+      "collectionId": 1290290904,
+      "artistName": "Michael Jackson",
+      "collectionName": "Thriller (Steve Aoki Midnight Hour Remix) - Single",
+      "collectionViewUrl": "https://music.apple.com/us/album/thriller-steve-aoki-midnight-hour-remix-single/1290290904?uo=4",
+      "releaseDate": "2017-09-29T07:00:00Z",
+      "primaryGenreName": "Pop"
+    },
+    {
+      "wrapperType": "collection",
+      "artistId": 32940,
+      "collectionId": 1641780996,
+      "artistName": "Michael Jackson",
+      "collectionName": "Thriller 40",
+      "collectionViewUrl": "https://music.apple.com/us/album/thriller-40/1641780996?uo=4",
+      "releaseDate": "2022-11-18T08:00:00Z",
+      "primaryGenreName": "Pop"
+    },
+    {
+      "wrapperType": "collection",
+      "artistId": 32940,
+      "collectionId": 273048762,
+      "artistName": "Michael Jackson",
+      "collectionName": "Thriller (25th Anniversary) [Deluxe Edition]",
+      "collectionViewUrl": "https://music.apple.com/us/album/thriller-25th-anniversary-deluxe-edition/273048762?uo=4",
+      "releaseDate": "1982-11-30T08:00:00Z",
+      "primaryGenreName": "Pop"
+    },
+    {
+      "wrapperType": "collection",
+      "artistId": 32940,
+      "collectionId": 1290290904,
+      "artistName": "Michael Jackson",
+      "collectionName": "Thriller (Steve Aoki Midnight Hour Remix) - Single",
+      "collectionViewUrl": "https://music.apple.com/us/album/thriller-steve-aoki-midnight-hour-remix-single/1290290904?uo=4",
+      "releaseDate": "2017-09-29T07:00:00Z",
+      "primaryGenreName": "Pop"
+    },
+    {
+      "wrapperType": "collection",
+      "artistId": 437581991,
+      "collectionId": 1775539618,
+      "artistName": "Tori Kelly, Taron Egerton, Scarlett Johansson & Nick Kroll",
+      "collectionName": "Thriller - Single",
+      "collectionViewUrl": "https://music.apple.com/us/album/thriller-single/1775539618?uo=4",
+      "releaseDate": "2024-10-25T07:00:00Z",
+      "primaryGenreName": "Pop/Rock"
+    }
+  ]
+}

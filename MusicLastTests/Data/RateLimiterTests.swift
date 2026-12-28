@@ -26,4 +26,15 @@ struct RateLimiterTests {
         // Two seconds after the first turn, not four.
         #expect(start.duration(to: .now) < .seconds(3))
     }
+    
+    @Test func allowsABurstAfterAQuietTime() async throws {
+        let limiter = RateLimiter(interval: .milliseconds(200), burst: 3)
+        let start = ContinuousClock.now
+        for _ in 0..<3 { try await limiter.waitForTurn() }
+        #expect(start.duration(to: .now) < .milliseconds(150))
+        try await limiter.waitForTurn()
+        #expect(start.duration(to: .now) >= .milliseconds(200))
+        try await limiter.waitForTurn()
+        #expect(start.duration(to: .now) >= .milliseconds(400))
+    }
 }

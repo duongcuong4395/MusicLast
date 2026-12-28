@@ -30,7 +30,7 @@ struct TopTrackListView: View {
     
     var body: some View {
         VStack {
-            Text("Top Tracks")
+            Text("Tracks")
                 .font(.title3)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
@@ -88,7 +88,8 @@ struct TrackRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Opens MusicBrainz in the browser")
+        .disabled(track.webURL == nil)
+        .accessibilityHint("Opens the track's page outside the app")
     }
 }
 

@@ -38,35 +38,18 @@ enum ListenBrainzDTO {
         }
     }
     
-    /// Facts about one album, from the metadata and the popularity endpoints.
+    /// Facts about one album, from the metadata endpoint.
     struct AlbumFacts: Decodable {
-        var id: String?
         var album: ReleaseGroup?
-        var artist: ArtistCredit?
         var tags: Tags?
         
         enum CodingKeys: String, CodingKey {
-            case id = "release_group_mbid"
             case album = "release_group"
-            case artist
             case tags = "tag"
         }
         
         struct ReleaseGroup: Decodable {
-            var name: String?
             var date: String?
-            var imageID: Int?
-            var imageReleaseID: String?
-            
-            enum CodingKeys: String, CodingKey {
-                case name, date
-                case imageID = "caa_id"
-                case imageReleaseID = "caa_release_mbid"
-            }
-        }
-        
-        struct ArtistCredit: Decodable {
-            var name: String?
         }
         
         struct Tags: Decodable {
@@ -90,49 +73,6 @@ enum ListenBrainzDTO {
                 case count
                 case genreID = "genre_mbid"
             }
-        }
-    }
-    
-    struct TopRecording: Decodable {
-        var id: String
-        var name: String
-        var artistName: String
-        var albumName: String?
-        var length: Int?
-        var imageID: Int?
-        var imageReleaseID: String?
-        
-        enum CodingKeys: String, CodingKey {
-            case id = "recording_mbid"
-            case name = "recording_name"
-            case artistName = "artist_name"
-            case albumName = "release_name"
-            case length
-            case imageID = "caa_id"
-            case imageReleaseID = "caa_release_mbid"
-        }
-    }
-    
-    struct Popularity: Decodable {
-        var id: String
-        var listeners: Int?
-        
-        /// The ID has a different name for each kind of item.
-        private struct Key: CodingKey {
-            var stringValue: String
-            var intValue: Int? { nil }
-            init(_ value: String) { stringValue = value }
-            init?(stringValue: String) { self.stringValue = stringValue }
-            init?(intValue: Int) { nil }
-        }
-        
-        init(from decoder: any Decoder) throws {
-            let container = try decoder.container(keyedBy: Key.self)
-            guard let idKey = container.allKeys.first(where: { $0.stringValue.hasSuffix("_mbid") }) else {
-                throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "No ID"))
-            }
-            id = try container.decode(String.self, forKey: idKey)
-            listeners = try container.decodeIfPresent(Int.self, forKey: Key("total_user_count"))
         }
     }
 }

@@ -10,8 +10,8 @@ import Foundation
 final class ArtistDetailViewModel {
     let artist: Artist
     let detail = DetailLoader<ArtistDetail>()
-    let topAlbums = ListLoader<Album>()
-    let topTracks = ListLoader<Track>()
+    let albums = ListLoader<Album>()
+    let tracks = ListLoader<Track>()
     
     @ObservationIgnored private let service: any MusicService
     
@@ -22,13 +22,22 @@ final class ArtistDetailViewModel {
     
     /// Each part loads and fails on its own, so one busy service does not hide the rest.
     func load() async {
-        let id = artist.id
-        topAlbums.load(key: id) { [service] in try await service.topAlbums(artistID: id) }
-        topTracks.load(key: id) { [service] in try await service.topTracks(artistID: id) }
+        albums.load(key: artist.id, steps: service.coverSteps()) { [service, artist] in
+            try await service.albums(by: artist)
+        }
+        tracks.load(key: artist.id, steps: service.coverSteps()) { [service, artist] in
+            try await service.tracks(by: artist)
+        }
         await loadDetail()
     }
     
+    /// Frees the services for whatever the user does next.
+    func cancel() {
+        albums.cancel()
+        tracks.cancel()
+    }
+    
     func loadDetail() async {
-        await detail.load { [service, id = artist.id] in try await service.artistDetail(id: id) }
+        await detail.load { [service, artist] in try await service.detail(of: artist) }
     }
 }

@@ -13,6 +13,7 @@ struct FormattingTests {
         let image = Artwork.image(releaseID: "r", imageID: 5)
         #expect(image.url(pixels: 150)?.absoluteString == "https://coverartarchive.org/release/r/5-250.jpg")
         #expect(image.url(pixels: 300)?.absoluteString == "https://coverartarchive.org/release/r/5-500.jpg")
+        #expect(Artwork.releaseFront(releaseID: "r").url(pixels: 300)?.absoluteString == "https://coverartarchive.org/release/r/front-500")
         let front = Artwork.albumFront(albumID: "a")
         #expect(front.url(pixels: 900)?.absoluteString == "https://coverartarchive.org/release-group/a/front-1200")
     }

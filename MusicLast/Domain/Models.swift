@@ -8,15 +8,23 @@
 import Foundation
 
 struct Album: Identifiable, Hashable, Sendable {
-    /// MusicBrainz release group ID.
+    /// The ID in `source`. For MusicBrainz it is the release group.
     let id: String
     var title: String
     var artistName: String
-    var artistID: String?
     var year: String?
     var artwork: Artwork?
     /// Most used genre first.
     var genres: [String] = []
+    var source = Catalog.musicBrainz
+    /// Page in Apple's store.
+    var webURL: URL?
+}
+
+/// Where an album comes from, and so who knows its tracks.
+enum Catalog: Sendable {
+    case musicBrainz
+    case iTunes
 }
 
 /// What the popular albums chart leaves out.
@@ -27,11 +35,13 @@ struct AlbumFacts: Hashable, Sendable {
 }
 
 struct Artist: Identifiable, Hashable, Sendable {
+    /// ID in Apple's store, where artists are searched.
     let id: String
     var name: String
-    /// Tells artists with the same name apart, for example "jazz trumpeter".
-    var summary: String?
-    var country: String?
+    /// Also tells artists with the same name apart.
+    var genre: String?
+    /// Page in Apple's store.
+    var webURL: URL?
 }
 
 struct ArtistDetail: Hashable, Sendable {
@@ -52,19 +62,20 @@ struct Track: Identifiable, Hashable, Sendable {
     var title: String
     var artistName: String
     var albumTitle: String?
+    var appleAlbumID: String?
     var duration: Duration?
     var artwork: Artwork?
-    
-    var webURL: URL? {
-        URL(string: "https://musicbrainz.org/recording/\(id)")
-    }
+    /// Page in Apple's store or in MusicBrainz.
+    var webURL: URL?
 }
 
 /// Where to find a cover in the Cover Art Archive.
 enum Artwork: Hashable, Sendable {
     /// A known image, which is the fastest to load.
     case image(releaseID: String, imageID: Int)
-    /// Whatever cover the archive has for the album. There may be none.
+    /// Whatever front cover the archive has for one edition. There may be none.
+    case releaseFront(releaseID: String)
+    /// The same for the album as a whole.
     case albumFront(albumID: String)
     
     /// - Parameter pixels: longest side needed. The archive has 250, 500 and 1200.
@@ -73,6 +84,8 @@ enum Artwork: Hashable, Sendable {
         return switch self {
         case .image(let releaseID, let imageID):
             URL(string: "https://coverartarchive.org/release/\(releaseID)/\(imageID)-\(size).jpg")
+        case .releaseFront(let releaseID):
+            URL(string: "https://coverartarchive.org/release/\(releaseID)/front-\(size)")
         case .albumFront(let albumID):
             URL(string: "https://coverartarchive.org/release-group/\(albumID)/front-\(size)")
         }

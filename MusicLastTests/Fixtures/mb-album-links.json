@@ -1,0 +1,66 @@
+{
+  "url-count": 3,
+  "url-offset": 0,
+  "urls": [
+    {
+      "id": "10783ec5-f325-4418-b5f2-4f6316827f91",
+      "resource": "https://music.apple.com/us/album/1314736283",
+      "relations": [
+        {
+          "type": "purchase for download",
+          "release": {
+            "id": "9b2a7e23-bb3d-4c99-a584-fd2a419e4f6f"
+          },
+          "target-type": "release"
+        },
+        {
+          "target-type": "release",
+          "type": "streaming",
+          "release": {
+            "id": "9b2a7e23-bb3d-4c99-a584-fd2a419e4f6f"
+          }
+        }
+      ]
+    },
+    {
+      "id": "231e022d-6994-4b78-a2d7-3ad34511b623",
+      "resource": "https://music.apple.com/us/album/300865074",
+      "relations": [
+        {
+          "target-type": "release",
+          "release": {
+            "id": "4c5c46ae-cc25-4528-a4df-740e6b2990c5"
+          },
+          "type": "purchase for download"
+        },
+        {
+          "target-type": "release",
+          "release": {
+            "id": "4c5c46ae-cc25-4528-a4df-740e6b2990c5"
+          },
+          "type": "streaming"
+        }
+      ]
+    },
+    {
+      "id": "4904bde5-de74-4a32-b54a-d442934c3a1f",
+      "resource": "https://music.apple.com/us/album/157447301",
+      "relations": [
+        {
+          "release": {
+            "id": "b06eff13-83aa-4b0f-aa14-305a4f261e95"
+          },
+          "type": "purchase for download",
+          "target-type": "release"
+        },
+        {
+          "type": "streaming",
+          "release": {
+            "id": "b06eff13-83aa-4b0f-aa14-305a4f261e95"
+          },
+          "target-type": "release"
+        }
+      ]
+    }
+  ]
+}

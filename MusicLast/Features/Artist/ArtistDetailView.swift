@@ -31,14 +31,15 @@ struct ArtistDetailView: View {
                 Divider()
                 ArtistHeader(model: model)
                     .matchedGeometryEffect(id: model.artist.id, in: animation)
-                AlbumListView(albums: model.topAlbums.items, state: model.topAlbums.state, title: "Top Albums",
-                              emptyMessage: "This artist has no albums yet.", retry: model.topAlbums.retry)
+                AlbumListView(albums: model.albums.items, state: model.albums.state, title: "Albums",
+                              emptyMessage: "This artist has no albums yet.", retry: model.albums.retry)
                     .frame(height: listHeight)
-                TopTrackListView(tracks: model.topTracks)
+                TopTrackListView(tracks: model.tracks)
                     .frame(height: listHeight)
             }
         }
         .task { await model.load() }
+        .onDisappear(perform: model.cancel)
     }
 }
 
@@ -53,8 +54,8 @@ private struct ArtistHeader: View {
                     Text(model.artist.name)
                         .font(.system(size: 18, weight: .bold, design: .serif))
                         .accessibilityAddTraits(.isHeader)
-                    if let summary = model.artist.summary {
-                        Text(summary)
+                    if let genre = model.artist.genre {
+                        Text(genre)
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }

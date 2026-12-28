@@ -5,31 +5,70 @@
 
 import Foundation
 
-/// Search, artist facts and track lists.
+/// Artist facts, track lists, and which of its entries belong to an item in Apple's store.
 struct MusicBrainzClient: Sendable {
-    /// A search result with how well it matches, from 0 to 100.
-    struct Match<Item: Sendable>: Sendable {
-        var item: Item
-        var score: Int
-    }
-    
     let api: APIClient
     
-    func searchAlbums(_ text: String) async throws -> [Match<Album>] {
-        let response: MusicBrainzDTO.ReleaseGroupSearch = try await api.get("release-group", query: search(text, limit: 50))
-        return response.releaseGroups
-            .filter { ["Album", "EP"].contains($0.primaryType) }
-            .map { Match(item: Album($0), score: $0.score ?? 0) }
+    /// Throws `notFound` when no artist links to this one.
+    func artistID(appleArtistID id: String) async throws -> String {
+        let links = try await links(to: Self.storePages("artist", id), include: "artist-rels")
+        guard let artist = links.flatMap(\.relations).compactMap(\.artist).first else { throw MusicServiceError.notFound }
+        return artist.id
     }
     
-    func searchArtists(_ text: String) async throws -> [Match<Artist>] {
-        let response: MusicBrainzDTO.ArtistSearch = try await api.get("artist", query: search(text, limit: 30))
-        return response.artists.map { Match(item: Artist($0), score: $0.score ?? 0) }
+    /// Covers of albums whose page in Apple's store is linked here.
+    func linkedCovers(for queries: [CoverQuery]) async throws -> [CoverQuery: Artwork] {
+        let albumIDs = Set(queries.compactMap(\.appleAlbumID)).sorted()
+        guard !albumIDs.isEmpty else { return [:] }
+        // One request takes up to 100 pages, and each album has two addresses.
+        let links = try await links(to: albumIDs.prefix(50).flatMap { Self.storePages("album", $0) }, include: "release-rels")
+        var releases: [String: String] = [:]
+        for link in links {
+            guard let albumID = link.resource.firstMatch(of: /(\d+)$/).map({ String($0.1) }),
+                  let release = link.relations.compactMap(\.release).first else { continue }
+            releases[albumID] = release.id
+        }
+        return queries.reduce(into: [:]) { covers, query in
+            covers[query] = query.appleAlbumID.flatMap { releases[$0] }.map { .releaseFront(releaseID: $0) }
+        }
     }
     
-    func searchTracks(_ text: String) async throws -> [Match<Track>] {
-        let response: MusicBrainzDTO.RecordingSearch = try await api.get("recording", query: search(text, limit: 50))
-        return response.recordings.map { Match(item: Track($0), score: $0.score ?? 0) }
+    /// Covers of albums with the same title and artist, asked for in a single search.
+    func matchingCovers(for queries: [CoverQuery]) async throws -> [CoverQuery: Artwork] {
+        // The search travels in the URL, so keep it short.
+        let queries = queries.prefix(25)
+        func phrase(_ text: String) -> String {
+            "\"" + text.replacing(/["\\]/, with: " ") + "\""
+        }
+        let terms = queries.map {
+            "(releasegroup:\(phrase(AlbumMatching.plainTitle($0.albumTitle))) AND artist:\(phrase($0.artistName)))"
+        }
+        let response: MusicBrainzDTO.ReleaseGroupSearch = try await api.get("release-group", query: [
+            URLQueryItem(name: "query", value: terms.joined(separator: " OR ")), URLQueryItem(name: "limit", value: "100"), json
+        ])
+        // An album and its title song share a name. The album is more likely to have a cover.
+        let types = ["Album", "EP"]
+        let sorted = types.flatMap { type in response.releaseGroups.filter { $0.primaryType == type } }
+            + response.releaseGroups.filter { !types.contains($0.primaryType ?? "") }
+        let candidates = sorted.map { (album: $0, key: AlbumMatching.key($0.title)) }
+        return queries.reduce(into: [:]) { covers, query in
+            let title = AlbumMatching.key(query.albumTitle)
+            covers[query] = candidates.first {
+                $0.key == title && AlbumMatching.isSameArtist($0.album.artistCredit?.displayName ?? "", query.artistName)
+            }.map { .albumFront(albumID: $0.album.id) }
+        }
+    }
+    
+    /// Apple's store has moved, and links to both addresses are in use.
+    private static func storePages(_ kind: String, _ id: String) -> [String] {
+        ["https://music.apple.com/us/\(kind)/\(id)", "https://itunes.apple.com/us/\(kind)/id\(id)"]
+    }
+    
+    private func links(to pages: [String], include: String) async throws -> [MusicBrainzDTO.Link] {
+        let response: MusicBrainzDTO.LinkList = try await api.get("url", query: pages.map {
+            URLQueryItem(name: "resource", value: $0)
+        } + [URLQueryItem(name: "inc", value: include), json])
+        return response.urls
     }
     
     func artistDetail(id: String) async throws -> ArtistDetail {
@@ -61,41 +100,9 @@ struct MusicBrainzClient: Sendable {
     private var json: URLQueryItem {
         URLQueryItem(name: "fmt", value: "json")
     }
-    
-    /// `dismax` makes the server treat the text as plain words, so user input needs no escaping.
-    private func search(_ text: String, limit: Int) -> [URLQueryItem] {
-        [URLQueryItem(name: "query", value: text), URLQueryItem(name: "dismax", value: "true"),
-         URLQueryItem(name: "limit", value: String(limit)), json]
-    }
 }
 
 // MARK: - Mapping
-
-private extension Album {
-    init(_ dto: MusicBrainzDTO.ReleaseGroup) {
-        self.init(id: dto.id, title: dto.title,
-                  artistName: dto.artistCredit?.displayName ?? "",
-                  artistID: dto.artistCredit?.first?.artist?.id,
-                  year: dto.firstReleaseDate.year,
-                  artwork: .albumFront(albumID: dto.id))
-    }
-}
-
-private extension Artist {
-    init(_ dto: MusicBrainzDTO.Artist) {
-        self.init(id: dto.id, name: dto.name, summary: dto.disambiguation.nonEmpty,
-                  country: dto.area?.name ?? dto.country)
-    }
-}
-
-private extension Track {
-    init(_ dto: MusicBrainzDTO.Recording) {
-        let release = dto.releases?.first
-        self.init(id: dto.id, title: dto.title, artistName: dto.artistCredit?.displayName ?? "",
-                  albumTitle: release?.title, duration: dto.length.map { .milliseconds($0) },
-                  artwork: release?.releaseGroup.map { .albumFront(albumID: $0.id) })
-    }
-}
 
 private extension ArtistDetail {
     static let linkTitles = ["official homepage": "Website", "wikipedia": "Wikipedia", "youtube": "YouTube",
@@ -125,10 +132,5 @@ extension String? {
     var year: String? {
         guard let self, self.count >= 4 else { return nil }
         return String(self.prefix(4))
-    }
-    
-    var nonEmpty: String? {
-        guard let self, !self.isEmpty else { return nil }
-        return self
     }
 }

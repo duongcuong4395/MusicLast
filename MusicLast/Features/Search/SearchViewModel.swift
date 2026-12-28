@@ -58,7 +58,7 @@ final class SearchViewModel {
         }
     }
     
-    /// MusicBrainz takes one request per second, so a search nobody sees would hold up the visible one.
+    /// The services take only so many requests, so work for a scope nobody sees would hold up the visible one.
     private func cancelHiddenSearches() {
         if scope != .album { albums.cancel() }
         if scope != .artist { artists.cancel() }
@@ -71,11 +71,11 @@ final class SearchViewModel {
         guard !query.isEmpty else { return }
         switch scope {
         case .album:
-            albums.load(key: query, after: delay) { [service] in try await service.searchAlbums(query) }
+            albums.load(key: query, after: delay, steps: service.coverSteps()) { [service] in try await service.searchAlbums(query) }
         case .artist:
             artists.load(key: query, after: delay) { [service] in try await service.searchArtists(query) }
         case .track:
-            tracks.load(key: query, after: delay) { [service] in try await service.searchTracks(query) }
+            tracks.load(key: query, after: delay, steps: service.coverSteps()) { [service] in try await service.searchTracks(query) }
         }
     }
 }

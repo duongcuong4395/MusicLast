@@ -1,0 +1,79 @@
+{
+  "resultCount": 6,
+  "results": [
+    {
+      "wrapperType": "collection",
+      "artistId": 44984,
+      "collectionId": 268443092,
+      "artistName": "Miles Davis",
+      "collectionName": "Kind of Blue",
+      "releaseDate": "1959-08-17T07:00:00Z",
+      "primaryGenreName": "Jazz"
+    },
+    {
+      "wrapperType": "track",
+      "artistId": 44984,
+      "collectionId": 268443092,
+      "trackId": 268443097,
+      "artistName": "Miles Davis",
+      "collectionName": "Kind of Blue",
+      "trackName": "So What",
+      "trackViewUrl": "https://music.apple.com/us/album/so-what/268443092?i=268443097&uo=4",
+      "releaseDate": "1959-08-17T07:00:00Z",
+      "trackTimeMillis": 547983,
+      "primaryGenreName": "Jazz"
+    },
+    {
+      "wrapperType": "track",
+      "artistId": 44984,
+      "collectionId": 268443092,
+      "trackId": 268443113,
+      "artistName": "Miles Davis",
+      "collectionName": "Kind of Blue",
+      "trackName": "Freddie Freeloader",
+      "trackViewUrl": "https://music.apple.com/us/album/freddie-freeloader/268443092?i=268443113&uo=4",
+      "releaseDate": "1959-08-17T07:00:00Z",
+      "trackTimeMillis": 588411,
+      "primaryGenreName": "Jazz"
+    },
+    {
+      "wrapperType": "track",
+      "artistId": 44984,
+      "collectionId": 268443092,
+      "trackId": 268443131,
+      "artistName": "Miles Davis",
+      "collectionName": "Kind of Blue",
+      "trackName": "Blue In Green",
+      "trackViewUrl": "https://music.apple.com/us/album/blue-in-green/268443092?i=268443131&uo=4",
+      "releaseDate": "1959-08-17T07:00:00Z",
+      "trackTimeMillis": 335939,
+      "primaryGenreName": "Jazz"
+    },
+    {
+      "wrapperType": "track",
+      "artistId": 44984,
+      "collectionId": 268443092,
+      "trackId": 268443200,
+      "artistName": "Miles Davis",
+      "collectionName": "Kind of Blue",
+      "trackName": "All Blues",
+      "trackViewUrl": "https://music.apple.com/us/album/all-blues/268443092?i=268443200&uo=4",
+      "releaseDate": "1959-08-17T07:00:00Z",
+      "trackTimeMillis": 692897,
+      "primaryGenreName": "Jazz"
+    },
+    {
+      "wrapperType": "track",
+      "artistId": 44984,
+      "collectionId": 268443092,
+      "trackId": 268443216,
+      "artistName": "Miles Davis",
+      "collectionName": "Kind of Blue",
+      "trackName": "Flamenco Sketches",
+      "trackViewUrl": "https://music.apple.com/us/album/flamenco-sketches/268443092?i=268443216&uo=4",
+      "releaseDate": "1959-08-17T07:00:00Z",
+      "trackTimeMillis": 561105,
+      "primaryGenreName": "Jazz"
+    }
+  ]
+}

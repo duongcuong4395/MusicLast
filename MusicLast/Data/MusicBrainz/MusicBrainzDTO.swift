@@ -16,12 +16,23 @@ enum MusicBrainzDTO {
         }
     }
     
-    struct ArtistSearch: Decodable {
-        var artists: [Artist]
+    /// Web pages, each with the entries that link to it.
+    struct LinkList: Decodable {
+        var urls: [Link]
     }
     
-    struct RecordingSearch: Decodable {
-        var recordings: [Recording]
+    struct Link: Decodable {
+        var resource: String
+        var relations: [Target]
+        
+        struct Target: Decodable {
+            var artist: Reference?
+            var release: Reference?
+        }
+    }
+    
+    struct Reference: Decodable {
+        var id: String
     }
     
     struct ReleaseList: Decodable {
@@ -31,64 +42,30 @@ enum MusicBrainzDTO {
     struct ReleaseGroup: Decodable {
         var id: String
         var title: String
-        var score: Int?
         var primaryType: String?
-        var firstReleaseDate: String?
         var artistCredit: [ArtistCredit]?
         
         enum CodingKeys: String, CodingKey {
-            case id, title, score
+            case id, title
             case primaryType = "primary-type"
-            case firstReleaseDate = "first-release-date"
             case artistCredit = "artist-credit"
         }
     }
     
     struct Artist: Decodable {
-        var id: String
-        var name: String
-        var score: Int?
-        var disambiguation: String?
-        var country: String?
         var area: Area?
         var lifeSpan: LifeSpan?
         var genres: [Genre]?
         var relations: [Relation]?
         
         enum CodingKeys: String, CodingKey {
-            case id, name, score, disambiguation, country, area, genres, relations
+            case area, genres, relations
             case lifeSpan = "life-span"
         }
     }
     
-    struct Recording: Decodable {
-        var id: String
-        var title: String
-        var score: Int?
-        var length: Int?
-        var artistCredit: [ArtistCredit]?
-        var releases: [Release]?
-        
-        enum CodingKeys: String, CodingKey {
-            case id, title, score, length, releases
-            case artistCredit = "artist-credit"
-        }
-    }
-    
     struct Release: Decodable {
-        var id: String
-        var title: String?
-        var releaseGroup: ReleaseGroupReference?
         var media: [Medium]?
-        
-        enum CodingKeys: String, CodingKey {
-            case id, title, media
-            case releaseGroup = "release-group"
-        }
-    }
-    
-    struct ReleaseGroupReference: Decodable {
-        var id: String
     }
     
     struct Medium: Decodable {
@@ -98,22 +75,13 @@ enum MusicBrainzDTO {
     struct Track: Decodable {
         var title: String
         var length: Int?
-        var recording: RecordingReference
-    }
-    
-    struct RecordingReference: Decodable {
-        var id: String
+        var recording: Reference
     }
     
     /// "A feat. B" is two credits, the first with the join phrase " feat. ".
     struct ArtistCredit: Decodable {
         var name: String
         var joinphrase: String?
-        var artist: ArtistReference?
-    }
-    
-    struct ArtistReference: Decodable {
-        var id: String
     }
     
     struct Area: Decodable {

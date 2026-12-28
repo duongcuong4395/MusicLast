@@ -7,7 +7,7 @@ import SwiftUI
 
 @main
 struct MusicLastApp: App {
-    private let service = OpenMusicService(userAgent: AppInfo.userAgent)
+    private let service = CombinedMusicService(userAgent: AppInfo.userAgent)
     
     var body: some Scene {
         WindowGroup {

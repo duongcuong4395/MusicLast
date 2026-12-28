@@ -13,15 +13,19 @@ protocol MusicService: Sendable {
     /// Year and genres by album ID. Albums nothing is known about are left out.
     func facts(albumIDs: [String]) async throws -> [String: AlbumFacts]
     
+    /// Results of a search come without covers.
     func searchAlbums(_ text: String) async throws -> [Album]
     func searchArtists(_ text: String) async throws -> [Artist]
     func searchTracks(_ text: String) async throws -> [Track]
     
-    func artistDetail(id: String) async throws -> ArtistDetail
-    func topAlbums(artistID: String) async throws -> [Album]
-    func topTracks(artistID: String) async throws -> [Track]
+    /// Covers for albums that came without one. Those that cannot be found are left out.
+    func covers(for queries: [CoverQuery], by method: CoverMethod) async throws -> [CoverQuery: Artwork]
     
-    func tracks(albumID: String) async throws -> [Track]
+    func detail(of artist: Artist) async throws -> ArtistDetail
+    func albums(by artist: Artist) async throws -> [Album]
+    func tracks(by artist: Artist) async throws -> [Track]
+    
+    func tracks(of album: Album) async throws -> [Track]
 }
 
 enum MusicServiceError: Error, Equatable {

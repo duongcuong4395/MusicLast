@@ -69,6 +69,58 @@ struct SearchViewModelTests {
         #expect(await calls.values == ["jazz", "jazz"])
     }
     
+    @Test func showsResultsBeforeTheirCovers() async throws {
+        let gate = Gate(), asked = Recorder()
+        let model = SearchViewModel(service: StubMusicService(
+            onSearchAlbums: { _ in [.sample("a"), .sample("b"), .sample("c")] },
+            onCovers: { queries, method in
+                await asked.add("\(method):\(queries.map(\.albumTitle).joined())")
+                await gate.wait()
+                let found = method == .appleLink ? "a" : "b"
+                return Dictionary(uniqueKeysWithValues: queries.filter { $0.albumTitle == found }
+                    .map { ($0, .albumFront(albumID: found)) })
+            }
+        ), typingDelay: .zero)
+        model.text = "jazz"
+        try await eventually { model.albums.state == .loaded }
+        #expect(model.albums.items.allSatisfy { $0.artwork == nil })
+        await gate.open()
+        try await eventually { model.albums.items.compactMap(\.artwork).count == 2 }
+        #expect(model.albums.items.map(\.id) == ["a", "b", "c"])
+        // The second step asks only for what the first did not find.
+        #expect(await asked.values == ["appleLink:abc", "name:bc"])
+    }
+    
+    @Test func resultsStayWhenCoversFail() async throws {
+        let asked = Recorder()
+        let model = SearchViewModel(service: StubMusicService(
+            onSearchAlbums: { [.sample($0)] },
+            onCovers: { _, _ in await asked.add(); throw MusicServiceError.busy }
+        ), typingDelay: .zero)
+        model.text = "jazz"
+        try await eventually { await asked.values.count == 2 }
+        #expect(model.albums.state == .loaded)
+        #expect(model.albums.items.map(\.id) == ["jazz"])
+    }
+    
+    @Test func coversContinueAfterComingBackToAScope() async throws {
+        let calls = Recorder()
+        let model = SearchViewModel(service: StubMusicService(
+            onSearchAlbums: { [.sample($0)] },
+            onCovers: { queries, _ in
+                await calls.add()
+                if await calls.values.count == 1 { try await Task.sleep(for: .seconds(60)) }
+                return [queries[0]: .albumFront(albumID: "x")]
+            }
+        ), typingDelay: .zero)
+        model.text = "jazz"
+        try await eventually { await calls.values.count == 1 }
+        model.scope = .artist
+        #expect(model.albums.state == .loaded)
+        model.scope = .album
+        try await eventually { model.albums.items.first?.artwork != nil }
+    }
+    
     @Test func leavingAScopeCancelsItsSearch() async throws {
         let calls = Recorder(), cancelled = Recorder()
         let model = SearchViewModel(service: StubMusicService(

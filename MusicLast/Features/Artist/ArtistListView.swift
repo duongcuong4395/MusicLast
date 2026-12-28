@@ -39,8 +39,8 @@ struct ArtistRow: View {
             VStack(alignment: .leading) {
                 Text(artist.name)
                     .font(.system(size: 14, weight: .bold, design: .serif))
-                if let detail = artist.summary ?? artist.country {
-                    Text(detail)
+                if let genre = artist.genre {
+                    Text(genre)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
