@@ -88,12 +88,11 @@ private struct AlbumTrackList: View {
             Text("No track list available.")
                 .foregroundStyle(.quiet)
         } else {
-            let hasPreviews = tracks.contains { $0.previewURL != nil }
             VStack(spacing: 0) {
                 // The same recording can appear twice on an album, so number the rows instead of using its ID.
                 ForEach(Array(tracks.enumerated()), id: \.offset) { index, track in
                     PreviewButton(track: track) {
-                        AlbumTrackRow(number: index + 1, track: track, hasSymbol: hasPreviews)
+                        AlbumTrackRow(number: index + 1, track: track)
                     }
                     if index < tracks.count - 1 {
                         Divider().padding(.leading, 36)
@@ -107,8 +106,6 @@ private struct AlbumTrackList: View {
 private struct AlbumTrackRow: View {
     let number: Int
     let track: Track
-    /// Also keeps the space free in rows without a preview, so that the durations line up.
-    let hasSymbol: Bool
     
     @Environment(\.dynamicTypeSize) private var typeSize
     
@@ -135,13 +132,10 @@ private struct AlbumTrackRow: View {
                         .padding(.leading, typeSize.isAccessibilitySize ? 0 : 14)
                 }
             }
-            if hasSymbol {
-                PreviewSymbol(track: track)
-                    .font(.footnote)
-                    .foregroundStyle(.tint)
-                    .frame(minWidth: 20)
-                    .opacity(track.previewURL == nil ? 0 : 1)
-            }
+            PreviewSymbol(track: track)
+                .font(.footnote)
+                .foregroundStyle(.tint)
+                .frame(minWidth: 20)
         }
         .padding(.vertical, 11)
     }

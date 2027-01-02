@@ -5,29 +5,31 @@
 
 import SwiftUI
 
-/// Makes a row play its track. A track without a preview stays plain text.
+/// Makes a row play its track. Without a preview, it leads to the whole song.
 struct PreviewButton<Label: View>: View {
     @Environment(PreviewPlayer.self) private var player
+    @Environment(FullSong.self) private var fullSong
     
     let track: Track
     @ViewBuilder var label: () -> Label
     
     var body: some View {
-        if track.previewURL == nil {
-            label()
-                .accessibilityElement(children: .combine)
-        } else {
-            Button {
+        let hasPreview = track.previewURL != nil
+        Button {
+            if hasPreview {
                 player.toggle(track)
-            } label: {
-                label().contentShape(Rectangle())
+            } else {
+                fullSong.watch(track)
             }
-            .buttonStyle(.plain)
-            .accessibilityValue(player.state(of: track)?.spoken ?? "")
-            .accessibilityHint("Plays a short preview")
-            // Keeps VoiceOver from talking over the music.
-            .accessibilityAddTraits(.startsMediaSession)
+        } label: {
+            label().contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .contextMenu { FullSongMenuItems(track: track) }
+        .accessibilityValue(player.state(of: track)?.spoken ?? "")
+        .accessibilityHint(hasPreview ? "Plays a short preview" : "Looks for the song on YouTube")
+        // Keeps VoiceOver from talking over the music.
+        .accessibilityAddTraits(hasPreview ? .startsMediaSession : [])
     }
 }
 
@@ -39,15 +41,14 @@ struct PreviewSymbol: View {
     
     var body: some View {
         let state = player.state(of: track)
-        ZStack {
-            if state == .loading {
-                ProgressView().controlSize(.small)
-            } else {
-                Image(systemName: state.symbolName)
-                    .contentTransition(.symbolEffect(.replace))
+        // The image stays in place while loading, so that the row keeps its height.
+        Image(systemName: track.previewURL == nil ? "play.rectangle" : state.symbolName)
+            .contentTransition(.symbolEffect(.replace))
+            .opacity(state == .loading ? 0 : 1)
+            .overlay {
+                if state == .loading { ProgressView().controlSize(.small) }
             }
-        }
-        .accessibilityHidden(true)
+            .accessibilityHidden(true)
     }
 }
 
@@ -56,7 +57,7 @@ extension PreviewPlayer.State? {
         switch self {
         case .playing: "pause.fill"
         case .failed: "arrow.clockwise"
-        case .loading, .paused, nil: "play.fill"
+        case .loading, .paused, .ended, nil: "play.fill"
         }
     }
 }
@@ -67,25 +68,8 @@ extension PreviewPlayer.State {
         case .loading: "Loading"
         case .playing: "Playing"
         case .paused: "Paused"
+        case .ended: "Preview ended"
         case .failed: "Could not be played"
-        }
-    }
-}
-
-/// Leads to the track in Apple's store. Apple wants this next to every preview.
-struct StoreLink: View {
-    let track: Track
-    
-    var body: some View {
-        if let url = track.webURL {
-            Link(destination: url) {
-                Image(systemName: "arrow.up.right")
-                    .font(.caption.bold())
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .foregroundStyle(.tint)
-            .accessibilityLabel("Open \(track.title) in Apple Music")
         }
     }
 }

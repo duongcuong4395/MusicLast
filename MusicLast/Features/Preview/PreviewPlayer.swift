@@ -13,10 +13,12 @@ final class PreviewPlayer {
         case loading
         case playing
         case paused
+        /// The preview is over. The bar stays, because now the user may want the whole song.
+        case ended
         case failed
     }
     
-    /// What the player bar shows. Nil when nothing was started, or when the preview is over.
+    /// What the player bar shows. Nil when nothing was started, or when the user closed it.
     private(set) var track: Track?
     private(set) var state = State.paused
     /// From 0 to 1. Changes several times a second, so only views that draw it should read it.
@@ -42,7 +44,7 @@ final class PreviewPlayer {
         case .paused:
             state = .loading
             audio.resume()
-        case .failed, nil:
+        case .ended, .failed, nil:
             guard let url = track.previewURL else { return }
             self.track = track
             state = .loading
@@ -70,9 +72,12 @@ final class PreviewPlayer {
         case .waiting: state = .loading
         case .playing: state = .playing
         // A call came in, or the headphones were unplugged.
-        case .paused: if state != .failed { state = .paused }
-        case .progress(let value): progress = min(max(value, 0), 1)
-        case .finished: close()
+        case .paused: if state == .loading || state == .playing { state = .paused }
+        case .progress(let value): if state != .ended { progress = min(max(value, 0), 1) }
+        case .finished:
+            audio.stop()
+            state = .ended
+            progress = 0
         case .failed: state = .failed
         }
     }

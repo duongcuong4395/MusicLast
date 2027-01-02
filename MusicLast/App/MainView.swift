@@ -10,6 +10,7 @@ struct MainView: View {
     @State private var explore: ExploreViewModel
     @State private var display = DisplaySettings()
     @State private var player = PreviewPlayer(audio: StreamedPreviewAudio())
+    @State private var fullSong = FullSong()
     
     @Environment(\.scenePhase) private var scenePhase
     
@@ -42,6 +43,10 @@ struct MainView: View {
         .environment(display)
         .environment(player)
         .environment(shelf)
+        .fullSongPage(fullSong)
+        .environment(fullSong)
+        // Two songs at once would be noise.
+        .onChange(of: fullSong.page) { player.pause() }
         .alert("Couldn't Save", isPresented: $shelf.hasSaveError) {} message: {
             Text("Your shelf could not be changed. Check that your device has free space and try again.")
         }

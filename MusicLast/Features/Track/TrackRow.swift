@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Plays the track's preview. The arrow opens the track in Apple's store.
+/// Plays the track's preview. The menu leads to the whole song.
 struct TrackRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let track: Track
@@ -31,22 +31,20 @@ struct TrackRow: View {
                     if !typeSize.isAccessibilitySize { duration }
                 }
             }
-            StoreLink(track: track)
+            FullSongMenu(track: track)
         }
     }
     
     private var cover: some View {
         ArtworkView(artwork: track.artwork, title: track.albumTitle ?? track.title, size: 56, cornerRadius: 6,
-                    hasText: track.previewURL == nil)
+                    hasText: false)
             .overlay {
-                if track.previewURL != nil {
-                    PreviewSymbol(track: track)
-                        .font(.footnote)
-                        .foregroundStyle(.white)
-                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                        .frame(width: 30, height: 30)
-                        .background(.black.opacity(0.6), in: Circle())
-                }
+                PreviewSymbol(track: track)
+                    .font(.footnote)
+                    .foregroundStyle(.white)
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                    .frame(width: 30, height: 30)
+                    .background(.black.opacity(0.6), in: Circle())
             }
     }
     

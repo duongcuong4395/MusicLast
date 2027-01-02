@@ -51,13 +51,15 @@ struct PreviewPlayerTests {
         #expect(audio.calls == ["start 1", "start 2"])
     }
     
-    @Test func goesAwayAtTheEnd() {
+    @Test func staysAtTheEndAndCanStartAgain() {
         player.toggle(one)
         send(.playing, .progress(1), .paused, .finished)
-        #expect(player.track == nil && player.progress == 0)
-        // A late report must not bring it back.
-        send(.progress(1), .playing)
-        #expect(player.track == nil && player.progress == 0 && player.state == .paused)
+        // Late reports change nothing.
+        send(.progress(1), .paused)
+        #expect(player.state(of: one) == .ended && player.progress == 0)
+        player.toggle(one)
+        #expect(player.state(of: one) == .loading)
+        #expect(audio.calls == ["start 1", "stop", "start 1"])
     }
     
     @Test func showsWhenTheSystemPausesIt() {
@@ -83,6 +85,8 @@ struct PreviewPlayerTests {
     @Test func closingStopsTheSound() {
         player.toggle(one)
         player.close()
-        #expect(player.track == nil && audio.calls == ["start 1", "stop"])
+        // A late report must not bring it back.
+        send(.progress(1), .playing)
+        #expect(player.track == nil && player.progress == 0 && audio.calls == ["start 1", "stop"])
     }
 }

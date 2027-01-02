@@ -10,37 +10,18 @@ struct PlayerBar: View {
     let player: PreviewPlayer
     let track: Track
     
+    @Environment(FullSong.self) private var fullSong
     @State private var drag: CGFloat = 0
     
     var body: some View {
-        HStack(spacing: 12) {
-            TurningRecord(isTurning: player.state == .playing) {
-                VinylDisc(size: 44)
-            }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(track.title)
-                    .font(.itemTitle)
-                Text(player.state == .failed ? "This preview could not be played." : track.artistName)
-                    .font(.caption)
-                    .foregroundStyle(.quiet)
-                Text("Preview provided courtesy of iTunes")
-                    .font(.caption2)
-                    .foregroundStyle(.quiet)
-                    // Apple asks for this note, so it must not be cut off.
-                    .lineLimit(2)
-            }
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityAction(named: "Close player", player.close)
-            HStack(spacing: 0) {
-                StoreLink(track: track)
-                playButton
-            }
+        VStack(spacing: 0) {
+            preview
+            Divider()
+            fullSongs
         }
         .padding(.leading, 12)
         .padding(.trailing, 8)
-        .padding(.vertical, 8)
+        .padding(.top, 8)
         .background {
             RoundedRectangle(cornerRadius: 16)
                 .fill(.regularMaterial)
@@ -65,6 +46,67 @@ struct PlayerBar: View {
         .onChange(of: player.state) { _, state in
             if state == .failed {
                 AccessibilityNotification.Announcement("This preview could not be played.").post()
+            }
+        }
+    }
+    
+    private var preview: some View {
+        HStack(spacing: 12) {
+            TurningRecord(isTurning: player.state == .playing) {
+                VinylDisc(size: 44)
+            }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(track.title)
+                    .font(.itemTitle)
+                Text(player.state == .failed ? "This preview could not be played." : track.artistName)
+                    .font(.caption)
+                    .foregroundStyle(.quiet)
+                Text("Preview provided courtesy of iTunes")
+                    .font(.caption2)
+                    .foregroundStyle(.quiet)
+                    // Apple asks for this note, so it must not be cut off.
+                    .lineLimit(2)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            playButton
+        }
+        .padding(.bottom, 8)
+    }
+    
+    /// Apple wants the link to its store next to every preview.
+    private var fullSongs: some View {
+        HStack(spacing: 0) {
+            // Large text has no room for the title. VoiceOver reads it with each link.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 18) {
+                    Text("Full song").foregroundStyle(.quiet)
+                    fullSongLinks
+                }
+                fullSongLinks
+            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            Button("Close player", systemImage: "xmark", action: player.close)
+                .labelStyle(.iconOnly)
+                .foregroundStyle(.quiet)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .font(.footnote.weight(.semibold))
+    }
+    
+    private var fullSongLinks: some View {
+        HStack(spacing: 18) {
+            Button { fullSong.watch(track) } label: {
+                Text("YouTube").frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Watch the full song on YouTube")
+            if let url = track.webURL {
+                Link(destination: url) {
+                    Text("Apple Music").frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Open the full song in Apple Music")
             }
         }
     }
