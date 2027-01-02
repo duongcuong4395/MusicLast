@@ -12,8 +12,8 @@ struct AlbumDetailView: View {
     @Environment(PreviewPlayer.self) private var player
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
-    init(album: Album, service: any MusicService) {
-        _model = State(initialValue: AlbumDetailViewModel(album: album, service: service))
+    init(album: Album, savedTracks: [Track], service: any MusicService) {
+        _model = State(initialValue: AlbumDetailViewModel(album: album, savedTracks: savedTracks, service: service))
     }
     
     var body: some View {
@@ -33,6 +33,7 @@ struct AlbumDetailView: View {
                         GenreTags(genres: Array(album.genres.prefix(5)))
                     }
                 }
+                ShelfSection(album: album, tracks: tracks ?? [])
                 trackList(tracks)
                 if let url = album.webURL {
                     Link(destination: url) {

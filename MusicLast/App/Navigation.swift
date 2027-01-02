@@ -23,6 +23,8 @@ struct AlbumLink<Label: View>: View {
     
     let album: Album
     let origin: String
+    /// More for VoiceOver to say about the album.
+    var detail: String?
     @ViewBuilder var label: () -> Label
     
     var body: some View {
@@ -32,7 +34,7 @@ struct AlbumLink<Label: View>: View {
         }
         .buttonStyle(.plain)
         .coverSource(id: route.coverID, in: namespace)
-        .accessibilityLabel([album.title, album.artistName, album.year].compactMap(\.self).joined(separator: ", "))
+        .accessibilityLabel([album.title, album.artistName, album.year, detail].compactMap(\.self).joined(separator: ", "))
     }
 }
 
@@ -49,6 +51,7 @@ struct TabStack<Root: View>: View {
     @Namespace private var covers
     @State private var playerHeight: CGFloat = 0
     @Environment(PreviewPlayer.self) private var player
+    @Environment(Shelf.self) private var shelf
     
     var body: some View {
         NavigationStack {
@@ -69,7 +72,7 @@ struct TabStack<Root: View>: View {
     private func destination(_ route: Route) -> some View {
         switch route {
         case .album(let album, _):
-            AlbumDetailView(album: album, service: service)
+            AlbumDetailView(album: album, savedTracks: shelf.item(for: album)?.tracks ?? [], service: service)
                 .coverDestination(id: route.coverID, in: covers)
         case .artist(let artist):
             ArtistDetailView(artist: artist, service: service)

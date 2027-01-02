@@ -7,7 +7,7 @@
 
 import Foundation
 
-struct Album: Identifiable, Hashable, Sendable {
+struct Album: Identifiable, Hashable, Codable, Sendable {
     /// The ID in `source`. For MusicBrainz it is the release group.
     let id: String
     var title: String
@@ -22,7 +22,7 @@ struct Album: Identifiable, Hashable, Sendable {
 }
 
 /// Where an album comes from, and so who knows its tracks.
-enum Catalog: Sendable {
+enum Catalog: String, Codable, Sendable {
     case musicBrainz
     case iTunes
 }
@@ -57,7 +57,7 @@ struct ArtistLink: Identifiable, Hashable, Sendable {
     var id: URL { url }
 }
 
-struct Track: Identifiable, Hashable, Sendable {
+struct Track: Identifiable, Hashable, Codable, Sendable {
     let id: String
     var title: String
     var artistName: String
@@ -80,7 +80,7 @@ struct StoreEdition: Hashable, Sendable {
 }
 
 /// Where to find a cover in the Cover Art Archive.
-enum Artwork: Hashable, Sendable {
+enum Artwork: Hashable, Codable, Sendable {
     /// A known image, which is the fastest to load.
     case image(releaseID: String, imageID: Int)
     /// Whatever front cover the archive has for one edition. There may be none.

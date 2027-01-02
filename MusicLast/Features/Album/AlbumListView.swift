@@ -67,14 +67,17 @@ struct AlbumGrid: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     
     var body: some View {
-        let minimumWidth: CGFloat = typeSize.isAccessibilitySize ? 230 : 150
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: 16, alignment: .top)], spacing: 24) {
+        LazyVGrid(columns: Self.columns(typeSize), spacing: 24) {
             ForEach(albums) { album in
                 AlbumLink(album: album, origin: origin) {
                     AlbumCard(album: album)
                 }
             }
         }
+    }
+    
+    static func columns(_ typeSize: DynamicTypeSize) -> [GridItem] {
+        [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 230 : 150), spacing: 16, alignment: .top)]
     }
 }
 

@@ -18,7 +18,7 @@ struct ArtworkView: View {
     @Environment(\.displayScale) private var displayScale
     
     var body: some View {
-        KFImage(url)
+        KFImage(source: artwork?.source(pixels: size * displayScale))
             .placeholder { DrawnCover(title: title, size: size, hasText: hasText) }
             .onFailure { error in
                 if let artwork { MissingCovers.shared.note(artwork, error: error) }
@@ -29,11 +29,6 @@ struct ArtworkView: View {
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
             .accessibilityHidden(true)
-    }
-    
-    private var url: URL? {
-        guard let artwork, !MissingCovers.shared.contains(artwork) else { return nil }
-        return artwork.url(pixels: size * displayScale)
     }
 }
 

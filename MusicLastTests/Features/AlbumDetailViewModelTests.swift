@@ -62,4 +62,30 @@ struct AlbumDetailViewModelTests {
         await model.load()
         #expect(await asked.values.isEmpty)
     }
+    
+    @Test func showsSavedTracksWithoutAConnection() async throws {
+        let saved = [Track(id: "1", title: "One", artistName: "b")]
+        for source in [Catalog.iTunes, .musicBrainz] {
+            let model = AlbumDetailViewModel(album: Album(id: "1", title: "a", artistName: "b", source: source), savedTracks: saved,
+                                             service: StubMusicService(onTracks: { _ in throw MusicServiceError.offline },
+                                                                       onStoreEdition: { _, _ in throw MusicServiceError.offline }))
+            #expect(model.trackList?.map(\.title) == ["One"])
+            await model.load()
+            #expect(model.trackList?.map(\.title) == ["One"])
+        }
+    }
+    
+    @Test func savedTracksGetTheirPreviewsWithoutMusicBrainz() async throws {
+        let asked = Recorder(), preview = URL(string: "https://example.org/a.m4a")
+        let model = AlbumDetailViewModel(album: .sample("a"), savedTracks: [Track(id: "1", title: "One", artistName: "")],
+                                         service: StubMusicService(
+            onTracks: { _ in await asked.add(); return [] },
+            onStoreEdition: { _, tracks in
+                StoreEdition(tracks: tracks.map { var track = $0; track.previewURL = preview; return track })
+            }
+        ))
+        await model.load()
+        #expect(model.trackList?.first?.previewURL == preview)
+        #expect(await asked.values.isEmpty)
+    }
 }

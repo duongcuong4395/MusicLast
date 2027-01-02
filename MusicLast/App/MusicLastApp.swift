@@ -8,6 +8,8 @@ import SwiftUI
 @main
 struct MusicLastApp: App {
     private let service = CombinedMusicService(userAgent: AppInfo.userAgent)
+    // Unit tests run inside the app. Keep them away from the real shelf and the real services.
+    private let shelf = AppInfo.isRunningTests ? nil : Shelf.onDisk()
     
     init() {
         // SwiftUI has no way to set the font of a navigation title.
@@ -18,9 +20,8 @@ struct MusicLastApp: App {
     
     var body: some Scene {
         WindowGroup {
-            // Unit tests run inside the app. Keep it from calling the real services meanwhile.
-            if !AppInfo.isRunningTests {
-                MainView(service: service)
+            if let shelf {
+                MainView(service: service, shelf: shelf)
             }
         }
     }

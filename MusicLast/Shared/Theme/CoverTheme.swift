@@ -73,8 +73,8 @@ struct CoverTheme: Equatable, Sendable {
     /// Reads the cover that is on screen anyway, so this costs no extra download.
     @MainActor
     static func load(for artwork: Artwork?, otherwise fallback: CoverTheme) async -> CoverTheme {
-        guard let artwork, !MissingCovers.shared.contains(artwork), let url = artwork.url(pixels: 500),
-              let image = try? await KingfisherManager.shared.retrieveImage(with: url).image.cgImage else {
+        guard let source = artwork?.source(pixels: 500),
+              let image = try? await KingfisherManager.shared.retrieveImage(with: source).image.cgImage else {
             return fallback
         }
         return CoverTheme(image: image) ?? fallback
