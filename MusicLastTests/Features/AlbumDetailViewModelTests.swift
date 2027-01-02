@@ -29,4 +29,37 @@ struct AlbumDetailViewModelTests {
         #expect(model.tracks.state == .loaded)
         #expect(await asked.values.isEmpty)
     }
+    
+    @Test func addsPreviewsAndWhatThePlayerShows() async throws {
+        let page = URL(string: "https://music.apple.com/a"), preview = URL(string: "https://example.org/a.m4a")
+        let model = AlbumDetailViewModel(album: .sample("a"), service: StubMusicService(
+            onTracks: { _ in [Track(id: "1", title: "One", artistName: "")] },
+            onStoreEdition: { _, tracks in
+                StoreEdition(webURL: page, tracks: tracks.map { var track = $0; track.previewURL = preview; return track })
+            }
+        ))
+        await model.load()
+        let track = try #require(model.trackList?.first)
+        #expect(track.previewURL == preview && track.artistName == "Artist" && track.albumTitle == "a")
+        #expect(model.album.webURL == page)
+    }
+    
+    @Test func showsTheTracksWhenTheStoreDoesNotAnswer() async throws {
+        let model = AlbumDetailViewModel(album: .sample("a"), service: StubMusicService(
+            onTracks: { _ in [Track(id: "1", title: "One", artistName: "")] },
+            onStoreEdition: { _, _ in throw MusicServiceError.busy }
+        ))
+        await model.load()
+        #expect(model.trackList?.map(\.title) == ["One"] && model.tracks.state == .loaded)
+    }
+    
+    @Test func doesNotAskTheStoreAgainAboutItsOwnAlbum() async throws {
+        let asked = Recorder()
+        let model = AlbumDetailViewModel(album: Album(id: "1", title: "a", artistName: "b", source: .iTunes), service: StubMusicService(
+            onTracks: { _ in [Track(id: "1", title: "One", artistName: "b")] },
+            onStoreEdition: { _, _ in await asked.add(); return nil }
+        ))
+        await model.load()
+        #expect(await asked.values.isEmpty)
+    }
 }

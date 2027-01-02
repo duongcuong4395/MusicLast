@@ -25,6 +25,7 @@ enum ITunesDTO {
         var trackId: Int?
         var trackName: String?
         var trackViewUrl: URL?
+        var previewUrl: URL?
         var trackTimeMillis: Int?
         var releaseDate: String?
         var primaryGenreName: String?

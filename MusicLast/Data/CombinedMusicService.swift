@@ -90,6 +90,12 @@ struct CombinedMusicService: MusicService {
         }
     }
     
+    func storeEdition(of album: Album, with tracks: [Track]) async throws -> StoreEdition? {
+        try await cache.value(for: "edition:\(album.id)", lifetime: .seconds(3600)) {
+            try await iTunes.edition(of: album, with: tracks)
+        }
+    }
+    
     func detail(of artist: Artist) async throws -> ArtistDetail {
         let store = artist.webURL.map { ArtistLink(title: "Apple Music", url: $0) }
         do {

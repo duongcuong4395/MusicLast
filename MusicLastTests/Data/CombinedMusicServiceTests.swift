@@ -80,4 +80,11 @@ struct CombinedMusicServiceTests {
         #expect(try await ITunesClient(api: api).searchAlbums("x").isEmpty)
         #expect(await transport.requests.count == 2)
     }
+    
+    @Test func remembersThatTheStoreDoesNotHaveAnAlbum() async throws {
+        let store = StubTransport { _, _ in .json(#"{"results": []}"#) }
+        let service = service(iTunes: store)
+        for _ in 1...2 { #expect(try await service.storeEdition(of: .sample("a"), with: []) == nil) }
+        #expect(await store.requests.count == 1)
+    }
 }

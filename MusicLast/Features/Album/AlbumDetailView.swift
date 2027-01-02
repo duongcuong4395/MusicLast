@@ -9,6 +9,7 @@ struct AlbumDetailView: View {
     @State private var model: AlbumDetailViewModel
     @State private var pulledOut: CGFloat = 0
     
+    @Environment(PreviewPlayer.self) private var player
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     init(album: Album, service: any MusicService) {
@@ -16,10 +17,10 @@ struct AlbumDetailView: View {
     }
     
     var body: some View {
-        let album = model.album
+        let album = model.album, tracks = model.trackList
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                RecordSleeve(album: album, size: 240, pulledOut: pulledOut)
+                RecordSleeve(album: album, size: 240, pulledOut: pulledOut, isTurning: isPlaying(tracks))
                     .frame(maxWidth: .infinity)
                 VStack(alignment: .leading, spacing: 10) {
                     Text(album.title)
@@ -32,7 +33,7 @@ struct AlbumDetailView: View {
                         GenreTags(genres: Array(album.genres.prefix(5)))
                     }
                 }
-                trackList
+                trackList(tracks)
                 if let url = album.webURL {
                     Link(destination: url) {
                         Label("Open in Apple Music", systemImage: "arrow.up.right")
@@ -61,9 +62,13 @@ struct AlbumDetailView: View {
         .onDisappear(perform: model.cancel)
     }
     
+    private func isPlaying(_ tracks: [Track]?) -> Bool {
+        tracks?.contains { player.state(of: $0) == .playing } ?? false
+    }
+    
     @ViewBuilder
-    private var trackList: some View {
-        if let tracks = model.tracks.value {
+    private func trackList(_ tracks: [Track]?) -> some View {
+        if let tracks {
             AlbumTrackList(tracks: tracks)
         } else {
             DetailStateView(state: model.tracks.state) {
@@ -77,45 +82,66 @@ struct AlbumDetailView: View {
 private struct AlbumTrackList: View {
     let tracks: [Track]
     
-    @Environment(\.dynamicTypeSize) private var typeSize
-    
     var body: some View {
         if tracks.isEmpty {
             Text("No track list available.")
                 .foregroundStyle(.quiet)
         } else {
+            let hasPreviews = tracks.contains { $0.previewURL != nil }
             VStack(spacing: 0) {
                 // The same recording can appear twice on an album, so number the rows instead of using its ID.
                 ForEach(Array(tracks.enumerated()), id: \.offset) { index, track in
-                    HStack(alignment: .firstTextBaseline, spacing: 14) {
-                        Text("\(index + 1)")
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.tint)
-                            .frame(minWidth: 22, alignment: .trailing)
-                        // Large text needs the whole width for the title.
-                        let layout = typeSize.isAccessibilitySize
-                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-                            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
-                        layout {
-                            Text(track.title)
-                                .font(.body)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            if let duration = track.duration {
-                                Text(duration.trackTime)
-                                    .font(.subheadline.monospacedDigit())
-                                    .foregroundStyle(.quiet)
-                                    .accessibilityLabel(duration.spokenTrackTime)
-                                    .padding(.leading, typeSize.isAccessibilitySize ? 0 : 14)
-                            }
-                        }
+                    PreviewButton(track: track) {
+                        AlbumTrackRow(number: index + 1, track: track, hasSymbol: hasPreviews)
                     }
-                    .padding(.vertical, 11)
-                    .accessibilityElement(children: .combine)
                     if index < tracks.count - 1 {
                         Divider().padding(.leading, 36)
                     }
                 }
             }
         }
+    }
+}
+
+private struct AlbumTrackRow: View {
+    let number: Int
+    let track: Track
+    /// Also keeps the space free in rows without a preview, so that the durations line up.
+    let hasSymbol: Bool
+    
+    @Environment(\.dynamicTypeSize) private var typeSize
+    
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Text("\(number)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.tint)
+                .frame(minWidth: 22, alignment: .trailing)
+            // Large text needs the whole width for the title.
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 0))
+            layout {
+                Text(track.title)
+                    .font(.body)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let duration = track.duration {
+                    Text(duration.trackTime)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(.quiet)
+                        .accessibilityLabel(duration.spokenTrackTime)
+                        .padding(.leading, typeSize.isAccessibilitySize ? 0 : 14)
+                }
+            }
+            if hasSymbol {
+                PreviewSymbol(track: track)
+                    .font(.footnote)
+                    .foregroundStyle(.tint)
+                    .frame(minWidth: 20)
+                    .opacity(track.previewURL == nil ? 0 : 1)
+            }
+        }
+        .padding(.vertical, 11)
     }
 }

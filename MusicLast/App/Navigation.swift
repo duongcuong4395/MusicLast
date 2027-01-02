@@ -47,16 +47,22 @@ struct TabStack<Root: View>: View {
     @ViewBuilder var root: () -> Root
     
     @Namespace private var covers
+    @State private var playerHeight: CGFloat = 0
+    @Environment(PreviewPlayer.self) private var player
     
     var body: some View {
         NavigationStack {
+            // A safe area added to the stack does not reach the screens inside, so each one leaves room for the player.
             root()
+                .safeAreaPadding(.bottom, playerHeight)
                 .navigationDestination(for: Route.self) { route in
                     destination(route)
+                        .safeAreaPadding(.bottom, playerHeight)
                         .navigationBarTitleDisplayMode(.inline)
                 }
         }
         .environment(\.coverNamespace, covers)
+        .playerBar(player, height: $playerHeight)
     }
     
     @ViewBuilder

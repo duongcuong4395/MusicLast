@@ -9,6 +9,9 @@ struct MainView: View {
     @State private var search: SearchViewModel
     @State private var explore: ExploreViewModel
     @State private var display = DisplaySettings()
+    @State private var player = PreviewPlayer(audio: StreamedPreviewAudio())
+    
+    @Environment(\.scenePhase) private var scenePhase
     
     private let service: any MusicService
     
@@ -31,6 +34,11 @@ struct MainView: View {
         }
         .tint(Color(.accent))
         .environment(display)
+        .environment(player)
+        // iOS silences the app in the background, so show that it is paused.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { player.pause() }
+        }
         // Both tabs use the chart, so it does not belong to either of them.
         .onAppear(perform: explore.load)
         .task(id: explore.state) { await explore.loadGenres() }

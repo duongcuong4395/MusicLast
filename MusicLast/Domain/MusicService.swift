@@ -26,6 +26,8 @@ protocol MusicService: Sendable {
     func tracks(by artist: Artist) async throws -> [Track]
     
     func tracks(of album: Album) async throws -> [Track]
+    /// Adds previews to tracks that came without. Nil when the store does not have the album.
+    func storeEdition(of album: Album, with tracks: [Track]) async throws -> StoreEdition?
 }
 
 enum MusicServiceError: Error, Equatable {

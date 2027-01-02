@@ -12,12 +12,14 @@ struct ArtworkView: View {
     let title: String
     let size: CGFloat
     var cornerRadius: CGFloat = Layout.coverCorner
+    /// False when something lies on top of the cover.
+    var hasText = true
     
     @Environment(\.displayScale) private var displayScale
     
     var body: some View {
         KFImage(url)
-            .placeholder { DrawnCover(title: title, size: size) }
+            .placeholder { DrawnCover(title: title, size: size, hasText: hasText) }
             .onFailure { error in
                 if let artwork { MissingCovers.shared.note(artwork, error: error) }
             }
@@ -39,6 +41,7 @@ struct ArtworkView: View {
 struct DrawnCover: View {
     let title: String
     let size: CGFloat
+    var hasText = true
     
     var body: some View {
         let hue = Self.hue(for: title)
@@ -52,7 +55,9 @@ struct DrawnCover: View {
                     .frame(width: size * (0.5 + 0.32 * Double(ring)))
                     .offset(x: size * 0.42, y: size * 0.42)
             }
-            if size >= 100 {
+            if !hasText {
+                EmptyView()
+            } else if size >= 100 {
                 Text(title)
                     .font(.system(size: size * 0.115, weight: .bold, design: .serif))
                     .lineLimit(4)

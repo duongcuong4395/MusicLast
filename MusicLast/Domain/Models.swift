@@ -65,8 +65,18 @@ struct Track: Identifiable, Hashable, Sendable {
     var appleAlbumID: String?
     var duration: Duration?
     var artwork: Artwork?
-    /// Page in Apple's store or in MusicBrainz.
+    /// Page in Apple's store.
     var webURL: URL?
+    /// A short piece of the song, from Apple's store. Apple allows playing it only next to a link to the store,
+    /// and it must not be saved.
+    var previewURL: URL?
+}
+
+/// An album of another source, found in Apple's store.
+struct StoreEdition: Hashable, Sendable {
+    var webURL: URL?
+    /// The tracks that were asked about. Those the store has too got their preview and page.
+    var tracks: [Track]
 }
 
 /// Where to find a cover in the Cover Art Archive.

@@ -13,6 +13,7 @@ struct StubMusicService: MusicService {
     var onAlbumsBy: @Sendable (Artist) async throws -> [Album] = { _ in [] }
     var onTracksBy: @Sendable (Artist) async throws -> [Track] = { _ in [] }
     var onTracks: @Sendable (Album) async throws -> [Track] = { _ in [] }
+    var onStoreEdition: @Sendable (Album, [Track]) async throws -> StoreEdition? = { _, _ in nil }
     
     func popularAlbums() async throws -> [Album] { try await onPopularAlbums() }
     func facts(albumIDs: [String]) async throws -> [String: AlbumFacts] { try await onFacts(albumIDs) }
@@ -26,6 +27,7 @@ struct StubMusicService: MusicService {
     func albums(by artist: Artist) async throws -> [Album] { try await onAlbumsBy(artist) }
     func tracks(by artist: Artist) async throws -> [Track] { try await onTracksBy(artist) }
     func tracks(of album: Album) async throws -> [Track] { try await onTracks(album) }
+    func storeEdition(of album: Album, with tracks: [Track]) async throws -> StoreEdition? { try await onStoreEdition(album, tracks) }
 }
 
 extension Album {
@@ -59,7 +61,7 @@ actor Gate {
 
 struct TimedOut: Error {}
 
-/// Waits until the condition holds. Fails the test after five seconds.
+/// Waits until the condition holds. Fails the test after half a minute.
 @MainActor
 func eventually(_ condition: @MainActor () async -> Bool) async throws {
     let deadline = ContinuousClock.now + .seconds(30)
